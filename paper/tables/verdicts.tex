@@ -1,0 +1,19 @@
+% Verdict matrix: scripts/verdicts.py (permutation over seeds, Holm on the primary ones)
+\begin{tabular}{llcccccccccc}
+\toprule
+ & & \multicolumn{3}{c}{Obstacle} & \multicolumn{3}{c}{Refuel} & \multicolumn{2}{c}{Snake} & \multicolumn{2}{c}{Duel} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}
+Claim & Part & DQN & PPO & RF & DQN & PPO & RF & DQN & PPO & DQN & PPO \\
+\midrule
+C1 & speed-up & R & R & R & R & R & R & R & R & R & N \\
+\midrule
+C2 & violations & R & R & R & R & R & I & R & R & R & R \\
+ & performance & $\checkmark$ & $\checkmark$ & ? & $\checkmark$ & ? & ? & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\midrule
+C3 & a: training violations & P & P & I & P & I & I & P & P & -- & -- \\
+ & b: final policy & I & I & N & I & N & I & N & N & -- & -- \\
+\midrule
+C4 & violations & N & N & -- & N & N & -- & N & R & N & N \\
+ & performance & ? & ? & -- & $\times$ & $\times$ & -- & $\times$ & $\checkmark$ & $\checkmark$ & = \\
+\bottomrule
+\end{tabular}

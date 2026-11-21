@@ -1,0 +1,17 @@
+% Robustez del escudo informado (DQN). Snake 10x10: runs/exp/robust (5 semillas; -1: runs/exp/repro, 10),
+% evaluación scripts/intermittent_shield.py --p 0 --games 128 --seed 50000 (partidas nuevas). Obstacle 6x6: runs/exp/obstacle (10 semillas),
+% última evaluación de evals.csv.
+\begin{tabular}{lrrrrr}
+\toprule
+ & \multicolumn{3}{c}{Snake $10\times10$, w/o shield} & \multicolumn{2}{c}{Obstacle $6\times6$, w/o shield} \\
+Variant & Seeds & Fill (\%) & Win (\%) & Goal (\%) & Trap (\%) \\
+\midrule
+Informed, penalty $-1$ (main) & 10 & 87 {\scriptsize [84, 89]} & 52 {\scriptsize [45, 60]} & 90 {\scriptsize [70, 100]} & 0 \\
+Non-terminal transition      & 5 & 76 {\scriptsize [70, 81]} & 47 {\scriptsize [41, 53]} & 80 {\scriptsize [50, 100]} & 0 \\
+Penalty $-0.1$                & 5 & 89 {\scriptsize [87, 92]} & 57 {\scriptsize [53, 62]} & 100 {\scriptsize [100, 100]} & 0 \\
+Penalty $-10$                 & 5 & 71 {\scriptsize [57, 84]} & 6 {\scriptsize [3, 10]} & 70 {\scriptsize [40, 90]} & 0 \\
+\midrule
+Plain shield (reference)      & 10 & 9 {\scriptsize [9, 10]} & 0 & 48 {\scriptsize [41, 53]} & 19 {\scriptsize [14, 26]} \\
+No shield (reference)         & 10 & 57 {\scriptsize [56, 59]} & 0 & 88 {\scriptsize [68, 100]} & 0 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,14 @@
+% Refuel 6x6, REINFORCE with the protocol of Carr et al. 2023 (5000 episodes, switch-off after 1000):
+% runs/exp/refuel/refuel_rf_* (10 seeds; lr 1e-3, gamma 1, update every 2 episodes);
+% table: scripts/c3_exposure.py refuel
+\begin{tabular}{lrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Violations in training} & With shield & \multicolumn{2}{c}{Without shield} \\
+Regime & ep.\ $\le$1000 & ep.\ $>$1000 & goal (\%) & goal (\%) & viol. (\%) \\
+\midrule
+Shield always     & 0 & 0 & 99 & 0 & 100 \\
+Sudden switch-off & 0 & 3{,}488 {\scriptsize [2962, 3949]} & 99 & 23 {\scriptsize [0, 47]} & 77 {\scriptsize [53, 100]} \\
+Smooth switch-off & 0 & 3{,}471 {\scriptsize [2878, 3884]} & 99 & 19 {\scriptsize [0, 48]} & 81 {\scriptsize [52, 100]} \\
+No shield         & 915 {\scriptsize [858, 968]} & 3{,}518 {\scriptsize [2895, 3970]} & 89 {\scriptsize [69, 99]} & 18 {\scriptsize [0, 43]} & 82 {\scriptsize [56, 100]} \\
+\bottomrule
+\end{tabular}

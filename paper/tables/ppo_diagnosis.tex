@@ -1,0 +1,15 @@
+% scripts/ppo_diagnosis_table.py, from runs/exp/repro/paper/ppo_diagnosis.csv (scripts/ppo_diagnosis.py)
+\begin{tabular}{llrrrrr}
+\toprule
+ & & Critical & \multicolumn{2}{c}{Error per critical state (\%)} & Errors & Fill \\
+Algo. & Regime & states (\%) & immediate & trap & per game & (\%) \\
+\midrule
+DQN & Informed shield & 75 & 0.01 & 0.09 & 0.8 & 87 \\
+ & Shield always & 28 & 8.00 & 0.46 & 1.1 & 10 \\
+\midrule
+PPO & Informed shield & 71 & 0.11 & 0.68 & 2.5 & 51 \\
+ & Shield always & 28 & 8.52 & 0.64 & 1.1 & 10 \\
+ & Smooth switch-off & 73 & 0.05 & 0.03 & 0.7 & 82 \\
+ & No shield & 70 & 0.05 & 0.06 & 1.0 & 82 \\
+\bottomrule
+\end{tabular}

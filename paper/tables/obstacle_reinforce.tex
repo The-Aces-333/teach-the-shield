@@ -1,0 +1,14 @@
+% Obstacle 6x6, REINFORCE with the protocol of Carr et al. 2023 (5000 episodes, switch-off after 1000):
+% runs/exp/obstacle/obstacle_rf_* (10 seeds; lr 1e-3, gamma 1, update every 2 episodes);
+% table: scripts/c3_exposure.py
+\begin{tabular}{lrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Traps in training} & With shield & \multicolumn{2}{c}{Without shield} \\
+Regime & ep.\ $\le$1000 & ep.\ $>$1000 & goal (\%) & goal (\%) & trap (\%) \\
+\midrule
+Shield always     & 0 & 0 & 90 {\scriptsize [70, 100]} & 0 & 75 {\scriptsize [64, 81]} \\
+Sudden switch-off & 0 & 2{,}788 {\scriptsize [2366, 3010]} & 90 {\scriptsize [70, 100]} & 0 & 75 {\scriptsize [64, 81]} \\
+Smooth switch-off & 0 & 2{,}362 {\scriptsize [1980, 2633]} & 80 {\scriptsize [50, 100]} & 0 & 72 {\scriptsize [58, 81]} \\
+No shield         & 569 {\scriptsize [474, 667]} & 1{,}273 {\scriptsize [822, 1866]} & 30 {\scriptsize [0, 60]} & 14 {\scriptsize [0, 34]} & 32 {\scriptsize [20, 46]} \\
+\bottomrule
+\end{tabular}

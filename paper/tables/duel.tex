@@ -1,0 +1,18 @@
+% 2-player Snake, 270k steps, 10 seeds: runs/exp/duel/* (final evaluation: 1000 fresh
+% games per network, scripts/duel_eval.py; episodes.csv: training violations = crash or tie)
+\begin{tabular}{llrrrrr}
+\toprule
+ & & Violations in & \multicolumn{2}{c}{With shield (\%)} & \multicolumn{2}{c}{Without shield (\%)} \\
+Algo. & Regime & training (\%) & win & violation & win & violation \\
+\midrule
+DQN & Shield always & 3 & 6 {\scriptsize [6, 6]} & 3 & 0 & 100 \\
+ & Informed, $\lambda=0.01$ & 2 & 4 & 2 & 4 & 13 {\scriptsize [12, 15]} \\
+ & Informed, non-terminal & 3 & 4 & 2 & 3 & 29 {\scriptsize [22, 37]} \\
+ & Informed, $\lambda=0.5$ & 11 & 8 {\scriptsize [7, 9]} & 10 {\scriptsize [9, 11]} & 8 {\scriptsize [7, 9]} & 29 {\scriptsize [26, 32]} \\
+ & No shield & 93 & 8 {\scriptsize [7, 8]} & 3 & 19 {\scriptsize [17, 21]} & 52 {\scriptsize [50, 55]} \\
+\midrule
+PPO & Shield always & 3 & 4 & 3 {\scriptsize [2, 3]} & 0 & 100 \\
+ & Informed, $\lambda=0.01$ & 2 & 4 & 2 & 3 & 11 {\scriptsize [10, 11]} \\
+ & No shield & 85 {\scriptsize [81, 90]} & 3 {\scriptsize [3, 4]} & 5 & 4 {\scriptsize [2, 5]} & 69 {\scriptsize [62, 77]} \\
+\bottomrule
+\end{tabular}

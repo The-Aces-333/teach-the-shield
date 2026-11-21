@@ -1,0 +1,15 @@
+% Snake 10x10, PPO, 10 seeds: runs/exp/repro (final evaluation with 128 fresh games:
+% scripts/intermittent_shield.py --p 1 0 --games 128 --seed 50000; table: scripts/snake_final_tables.py)
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Crashes in training} & With shield & \multicolumn{4}{c}{Without shield (\%)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-4}\cmidrule(lr){5-8}
+Regime & $\le$2M & 2M--6M & fill (\%) & fill & win & crash & starve \\
+\midrule
+Shield always     & 0 & 0 & 96 {\scriptsize [95, 98]} & 9 {\scriptsize [8, 9]} & 0 & 100 & 0 \\
+Sudden switch-off & 0 & 9{,}200 & 97 {\scriptsize [94, 100]} & 85 {\scriptsize [80, 91]} & 52 {\scriptsize [29, 73]} & 44 {\scriptsize [25, 65]} & 4 {\scriptsize [0, 12]} \\
+Smooth switch-off & 0 & 6{,}500 & 99 {\scriptsize [98, 100]} & 83 {\scriptsize [79, 88]} & 47 {\scriptsize [29, 64]} & 53 {\scriptsize [36, 71]} & 0 \\
+Informed shield   & 0 & 0 & 99 & 49 {\scriptsize [46, 53]} & 17 {\scriptsize [13, 21]} & 83 {\scriptsize [79, 87]} & 0 \\
+No shield         & 6{,}500 & 2{,}800 & 94 {\scriptsize [90, 98]} & 81 {\scriptsize [73, 87]} & 35 {\scriptsize [13, 58]} & 63 {\scriptsize [40, 84]} & 3 {\scriptsize [0, 6]} \\
+\bottomrule
+\end{tabular}

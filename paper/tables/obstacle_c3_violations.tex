@@ -1,0 +1,17 @@
+\begin{tabular}{llrrrr}
+\toprule
+Algorithm & Regime & Traps before removal & Traps after removal & Goal w/o shield (\%) & Trap w/o shield (\%) \\
+\midrule
+DQN & Shield always & 0 {\scriptsize [0, 0]} & 0 {\scriptsize [0, 0]} & 48 {\scriptsize [41, 53]} & 19 {\scriptsize [14, 26]} \\
+DQN & Sudden switch-off & 0 {\scriptsize [0, 0]} & 1146 {\scriptsize [1119, 1170]} & 90 {\scriptsize [70, 100]} & 0 {\scriptsize [0, 0]} \\
+DQN & Smooth switch-off & 0 {\scriptsize [0, 0]} & 795 {\scriptsize [780, 808]} & 100 {\scriptsize [100, 100]} & 0 {\scriptsize [0, 0]} \\
+DQN & Informed shield & 0 {\scriptsize [0, 0]} & 0 {\scriptsize [0, 0]} & 90 {\scriptsize [70, 100]} & 0 {\scriptsize [0, 0]} \\
+DQN & No shield & 4435 {\scriptsize [4393, 4480]} & 984 {\scriptsize [974, 994]} & 88 {\scriptsize [68, 100]} & 0 {\scriptsize [0, 0]} \\
+\midrule
+PPO & Shield always & 0 {\scriptsize [0, 0]} & 0 {\scriptsize [0, 0]} & 0 {\scriptsize [0, 0]} & 81 {\scriptsize [81, 81]} \\
+PPO & Sudden switch-off & 0 {\scriptsize [0, 0]} & 5330 {\scriptsize [4894, 5663]} & 11 {\scriptsize [0, 26]} & 69 {\scriptsize [52, 81]} \\
+PPO & Smooth switch-off & 0 {\scriptsize [0, 0]} & 2713 {\scriptsize [1660, 3711]} & 30 {\scriptsize [0, 60]} & 49 {\scriptsize [24, 73]} \\
+PPO & Informed shield & 0 {\scriptsize [0, 0]} & 0 {\scriptsize [0, 0]} & 50 {\scriptsize [20, 80]} & 0 {\scriptsize [0, 0]} \\
+PPO & No shield & 1059 {\scriptsize [845, 1283]} & 10 {\scriptsize [6, 16]} & 50 {\scriptsize [20, 80]} & 0 {\scriptsize [0, 0]} \\
+\bottomrule
+\end{tabular}
