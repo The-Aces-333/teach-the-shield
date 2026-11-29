@@ -68,7 +68,7 @@ original) and of Könighofer et al. are re-implemented in Python.
 ## Reproducing the paper
 
 Every number in the paper comes from the commands below. Run them from the repository
-root. Each run writes to `runs/<experiment>/<config>/n<N>/seed<s>/`: its full
+root. Each run writes to `runs/exp/<name>/<config>/n<N>/seed<s>/`: its full
 configuration (`config.json`), training episodes (`episodes.csv`), periodic evaluations
 (`evals.csv`), the final network (`model_*.pt`) and a `DONE` marker. Batteries are
 resumable: runs with `DONE` are skipped. Add `--dry-run` to any `experiments.py` command
@@ -113,20 +113,20 @@ without the shield) is part of training.
 
 ### 3. Tables, figures and verdicts
 
+All tables and figures come from the logs alone, without a GPU or retraining. One command
+regenerates them in about a minute and checks that every table matches the one in the paper:
+
 ```bash
-python obstacle_analysis.py runs/exp/obstacle     # Obstacle tables and figures
-python obstacle_analysis.py runs/exp/refuel       # same for Refuel
-python paper/update_results.py obstacle           # copy Obstacle figures/tables into paper/
-python scripts/c1_survival.py                     # C1: time to level, restricted mean times
-python scripts/c3_exposure.py                     # C3: violations per unshielded step; REINFORCE table
-python scripts/c3_exposure.py refuel
-python scripts/snake_final_tables.py              # Snake tables (DQN, PPO) and ablation table
-python scripts/duel_table.py                      # two-player Snake table
-python scripts/ppo_diagnosis_table.py             # PPO diagnosis table
-python scripts/verdicts.py                        # permutation tests, Holm, verdict matrix
+python scripts/reproduce_tables.py          # regenerate and compare (paper/ is left unchanged)
+python scripts/reproduce_tables.py --keep   # keep the regenerated files in paper/
 ```
 
-The first lines of every file in `paper/tables/` name the script that generated it.
+It runs, in this order: `obstacle_analysis.py` on `runs/exp/obstacle` and `runs/exp/refuel`,
+then `scripts/c1_survival.py`, `scripts/c3_exposure.py` (Obstacle and Refuel),
+`scripts/snake_final_tables.py`, `scripts/robustness_table.py`, `scripts/duel_table.py`,
+`scripts/ppo_diagnosis_table.py` and `scripts/verdicts.py`. The first lines of every file in
+`paper/tables/` name the script that generated it. Only the two tables of the preliminary
+experiment (appendix of the TMLR version) are not regenerated: its runs are not archived.
 
 ### 4. The paper
 
@@ -134,13 +134,20 @@ The first lines of every file in `paper/tables/` name the script that generated 
 cd paper
 pdflatex main && bibtex main && pdflatex main && pdflatex main     # anonymous TMLR version
 pdflatex -jobname=main_preprint "\def\tmlroption{preprint}\input{main}"   # preprint version
+cd ..
+python scripts/export_arxiv.py                                     # arXiv source -> paper/arxiv_source.zip
+git clone https://github.com/ReScience/template ../rescience-template
+python scripts/export_rescience.py --template ../rescience-template   # ReScience C -> paper/rescience/build/article.pdf
 ```
 
 ## Raw results
 
-The training logs and evaluation CSVs behind every table (about 300 MB) and the final
-networks (about 2.7 GB) are too large for git. They are archived separately: *link to be
-added*. Unpack them into `runs/` to rerun steps 2–4 without retraining.
+The training logs, evaluation CSVs and configurations behind every table (about 300 MB,
+65 MB zipped) are too large for git and are archived on Zenodo:
+[doi:10.5281/zenodo.24638145](https://doi.org/10.5281/zenodo.24638145). Unzip `runs_logs.zip`
+at the repository root (it creates `runs/exp/...`) to rerun steps 3–4 without retraining.
+Step 2 also needs the final networks (about 2.7 GB), which are available from the author on
+request.
 
 ## Using the code directly
 

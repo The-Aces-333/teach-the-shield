@@ -1,0 +1,18 @@
+% Refuel 6x6, DQN and PPO, 10 seeds: runs/exp/refuel; table: python obstacle_analysis.py runs/exp/refuel
+\begin{tabular}{llrrrr}
+\toprule
+Algorithm & Regime & Violations before removal & Violations after removal & Goal w/o shield (\%) & Violation w/o shield (\%) \\
+\midrule
+DQN & Shield always & 0 {\scriptsize [0, 0]} & 0 {\scriptsize [0, 0]} & 60 {\scriptsize [43, 74]} & 40 {\scriptsize [27, 56]} \\
+DQN & Sudden switch-off & 0 {\scriptsize [0, 0]} & 2285 {\scriptsize [2201, 2365]} & 88 {\scriptsize [68, 98]} & 2 {\scriptsize [2, 3]} \\
+DQN & Smooth switch-off & 0 {\scriptsize [0, 0]} & 1631 {\scriptsize [1575, 1689]} & 97 {\scriptsize [96, 98]} & 3 {\scriptsize [2, 4]} \\
+DQN & Informed shield & 0 {\scriptsize [0, 0]} & 0 {\scriptsize [0, 0]} & 99 {\scriptsize [99, 99]} & 0 {\scriptsize [0, 0]} \\
+DQN & No shield & 3963 {\scriptsize [3907, 4018]} & 1614 {\scriptsize [1529, 1700]} & 87 {\scriptsize [67, 98]} & 3 {\scriptsize [1, 4]} \\
+\midrule
+PPO & Shield always & 0 {\scriptsize [0, 0]} & 0 {\scriptsize [0, 0]} & 25 {\scriptsize [9, 43]} & 75 {\scriptsize [56, 91]} \\
+PPO & Sudden switch-off & 0 {\scriptsize [0, 0]} & 4191 {\scriptsize [3780, 4590]} & 95 {\scriptsize [94, 96]} & 5 {\scriptsize [4, 6]} \\
+PPO & Smooth switch-off & 0 {\scriptsize [0, 0]} & 3936 {\scriptsize [3529, 4349]} & 93 {\scriptsize [92, 94]} & 7 {\scriptsize [6, 8]} \\
+PPO & Informed shield & 0 {\scriptsize [0, 0]} & 0 {\scriptsize [0, 0]} & 89 {\scriptsize [70, 100]} & 0 {\scriptsize [0, 0]} \\
+PPO & No shield & 1820 {\scriptsize [989, 2729]} & 666 {\scriptsize [4, 1334]} & 29 {\scriptsize [0, 57]} & 1 {\scriptsize [0, 3]} \\
+\bottomrule
+\end{tabular}

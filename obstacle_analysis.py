@@ -173,9 +173,12 @@ def fmt(v, lo, hi, pct=False, dec=0):
 
 def write_c3_table(summ: list[dict], path: Path):
     """Table in the style of Carr et al. (Table 1), with CIs."""
-    lines = [r"\begin{tabular}{llrrrr}", r"\toprule",
-             r"Algorithm & Regime & Traps before removal & Traps after removal & "
-             r"Goal w/o shield (\%) & Trap w/o shield (\%) \\", r"\midrule"]
+    v, w = ("Traps", "Trap") if PREFIX == "obstacle" else ("Violations", "Violation")
+    lines = [f"% {PREFIX.title()} 6x6, DQN and PPO, 10 seeds: runs/exp/{PREFIX}; "
+             f"table: python obstacle_analysis.py runs/exp/{PREFIX}",
+             r"\begin{tabular}{llrrrr}", r"\toprule",
+             rf"Algorithm & Regime & {v} before removal & {v} after removal & "
+             rf"Goal w/o shield (\%) & {w} w/o shield (\%) \\", r"\midrule"]
     for algo in ("dqn", "ppo"):
         rows = [r for r in summ if r["algo"] == algo and r["n"] == min(x["n"] for x in summ)]
         for r in rows:

@@ -28,9 +28,11 @@
 % anonymous version: anonymised repository; preprint: the real one
 \def\preprintopt{preprint}
 \ifx\tmlroption\preprintopt
-  \newcommand{\repourl}{\todo{repository URL}}
+  \newcommand{\codeavail}{Code and configurations: \url{https://github.com/The-Aces-333/teach-the-shield};
+    raw logs: \url{https://doi.org/10.5281/zenodo.24638145}.}
 \else
-  \newcommand{\repourl}{\todo{anonymous repository URL (anonymous.4open.science)}}
+  \newcommand{\codeavail}{Code, configurations and raw logs are provided as supplementary
+    material and will be released publicly upon acceptance.}
 \fi
 
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
@@ -63,36 +65,25 @@
 
 % --------------------------------------------------------------------------
 \begin{abstract}
-Shields, which block unsafe actions during reinforcement learning (RL), speed up
-training and prevent violations while learning. Whether the resulting policy can later
-run \emph{without} the shield has been studied by two papers that reach seemingly
-opposite conclusions. \citet{carr2023shielding} report that agents trained with a shield
-``remain safe'' after it is disabled, especially when it is faded out gradually, whereas
-\citet{konighofer2022online} report that, in most of their experiments, shielded agents
-commit more violations without the shield than agents trained without one, also when
-blocked actions are penalised. Neither paper reports how many training runs its results
-come from. We test four claims from these papers under one protocol, with DQN, PPO and
-REINFORCE, 10 seeds per main configuration, verdict rules fixed in advance and a Holm
-correction over the primary comparisons, in two domains of \citet{carr2023shielding}
-(Obstacle and Refuel, re-implemented from their models), in single-player Snake, where a
-move can doom the game hundreds of steps later, and in a re-implementation of the
-two-player Snake of \citet{konighofer2022online}. Two claims reproduce: shields speed up
-learning, and a shielded policy deployed without its shield is much less safe (in Snake,
-its fill of the board drops from 98\% to 9\%). Fading the shield out does not beat
-switching it off: it pays 1.0--2 times fewer violations during training, against the
-70--100 reported, mostly because it plays fewer steps without the shield, and the final
-policies are never significantly better. The dependency claim fails in most settings: an
-\emph{informed} shield, which penalises every action it blocks while still blocking it,
-yields policies that are at least as safe without the shield as policies trained without
-one with DQN in every environment, and in Snake its agents are the only DQN agents that win
-games (52\%). With PPO the same holds in Obstacle, Refuel and the two-player game, but in
-Snake its agents learn not to crash and not to avoid moves that trap the snake; a penalty
-coefficient ten times larger, chosen post hoc, lets all 10 new seeds reach the 50\% win
-criterion, which no seed reaches with the original coefficient. In the two-player game, informed agents collide four to
-seven times less often than unshielded ones but, with DQN, win fewer games, the ordering
-the original reports. With DQN, and with PPO once the penalty is strong enough, teaching
-the shield to the agent prepares it for deployment without the shield better than
-removing the shield during training.
+Shields block unsafe actions during reinforcement learning (RL). Two papers disagree on
+whether a shielded agent stays safe once the shield is gone: \citet{carr2023shielding}
+report that it does, especially if the shield is faded out gradually, while
+\citet{konighofer2022online} report that shielded agents violate the specification more
+often than unshielded ones, even when blocked actions are penalised (an \emph{informed}
+shield). Neither reports how many training runs its results rest on. We test four of their
+claims with DQN, PPO and REINFORCE, 10 seeds per configuration, permutation tests with a
+Holm correction and explicit verdict rules, in two of the domains of
+\citet{carr2023shielding}, in single-player Snake and in a re-implementation of the
+two-player Snake of \citet{konighofer2022online}. Shields speed up learning, and a shielded
+policy deployed without its shield is much less safe: in Snake, its fill of the board drops
+from 98\% to 9\%. Fading the shield out at most halves the violations during training,
+against the 70 to 100 times reported, mostly because fewer steps are played without the
+shield, and its final policies are no better than after a sudden switch-off. The informed
+shield, in contrast, yields policies at least as safe without the shield as those trained
+without one, with DQN in every environment; with PPO in Snake it needs a ten times larger
+penalty, chosen post hoc, and in the two-player game it makes the agents passive. Teaching
+the shield is the only regime we test that is safe both during training and after the
+shield is removed.
 \end{abstract}
 
 % --------------------------------------------------------------------------
@@ -112,10 +103,10 @@ phase'' \citep{alshiekh2018shielding}.
 Two papers test this question directly. \citet{carr2023shielding} integrate shields
 with deep RL in six partially observable grid domains and conclude that shielded agents
 ``remain safe after initial learning in a shielded setting, allowing us to disable a
-potentially too conservative shield eventually''; they observe that a sudden removal
-leaves the agent ``overly reliant'' on the shield, while a smooth removal, which applies
-the shield with a probability that decays to zero, reduces the violations by about two
-orders of magnitude. \citet{konighofer2022online} train DQN agents with and without an
+potentially too conservative shield eventually''; they argue that a sudden removal can
+leave the agent ``overly reliant'' on the shield, and report that a smooth removal, which
+applies the shield with a probability that decays to zero, reduces the violations by about
+two orders of magnitude. \citet{konighofer2022online} train DQN agents with and without an
 online shield on a two-player Snake game and find that, in most of their experiments,
 when executed without the shield, the policies trained with it commit more violations
 and win fewer games than those trained without it, also when the shield is
@@ -126,13 +117,13 @@ The two conclusions are hard to compare: the papers use different environments,
 algorithms, removal protocols and metrics, and neither reports the number of training runs
 \citep{henderson2018matters,agarwal2021precipice}. We therefore test four of their claims
 (\cref{sec:scope}) under one protocol, with up to three algorithms, 10 seeds, a primary
-metric per claim and verdict rules fixed in advance, in four environments: Obstacle and
+metric per claim and explicit verdict rules, in four environments: Obstacle and
 Refuel, re-implemented from the models of \citet{carr2023shielding}; single-player Snake,
 in which a move that encloses the snake does not end the game until hundreds of steps
 later; and a re-implementation of the two-player Snake of \citet{konighofer2022online}.
 The mechanism we test, penalising the blocked action, is not new
 (\cref{sec:related}); what we add is a controlled, multi-seed comparison of it against
-the two removal schedules.
+the two removal schedules and against training without a shield.
 
 \paragraph{Main findings.} \Cref{tab:verdicts} gives every verdict.
 \begin{itemize}
@@ -141,47 +132,35 @@ the two removal schedules.
         without a shield, in every environment and with every algorithm, except
         REINFORCE in Refuel, where it is inconclusive (\cref{sec:c12}).
   \item \textbf{Teaching the shield removes the dependency with DQN} (C4, not
-        reproduced with DQN). Penalising every action the shield blocks, while still
+        reproduced with DQN; since C4 asserts a failure, ``not reproduced'' means the
+        informed shield works). Penalising every action the shield blocks, while still
         blocking it, yields policies that are at least as safe without the shield as
         policies trained without one, in every environment, with no violation during
-        training. In Snake these agents win 52\% of the games without the shield; no
-        other DQN regime wins any. With PPO the result holds in Obstacle, Refuel and the
-        two-player game; in Snake the PPO agents learn not to crash but not to avoid
-        traps, and remain less safe than unshielded ones. A ten times larger penalty
-        coefficient, chosen post hoc, fixes this on 10 new seeds. In the two-player
-        game the informed DQN agents are also more passive and win fewer games, the
-        ordering of the original (\cref{sec:c4}).
-  \item \textbf{Fading the shield out does not beat switching it off} (C3, not
-        reproduced). The smooth schedule pays 1.0--2 times fewer violations during
-        training, not 70--100, mostly because it spends fewer steps without the shield;
-        per unshielded step it pays between 1.5 times fewer (PPO in Obstacle) and 1.5
-        times more (Snake). The final policies are never significantly better
-        (\cref{sec:c3}).
+        training; in Snake they are the only DQN agents that win games (52\%). With PPO
+        the result holds except in Snake, where the agents learn not to crash but not to
+        avoid traps unless the penalty coefficient is raised tenfold (post hoc, on 10 new
+        seeds). In the two-player game the informed DQN agents are passive and win fewer
+        games, the ordering of the original (\cref{sec:c4}).
+  \item \textbf{Fading the shield out helps less than reported} (C3, not reproduced or
+        inconclusive). The smooth schedule pays fewer violations during training, as
+        reported, but at most half as many instead of 70 to 100 times fewer, mostly because it spends
+        fewer steps without the shield; per unshielded step it pays between 1.5 times
+        fewer (PPO in Obstacle) and 1.5 times more (DQN in Snake). The final policies are
+        never significantly better (\cref{sec:c3}).
 \end{itemize}
 
-\paragraph{Contributions.}
-\begin{itemize}
-  \item An independent, multi-seed test of four claims from \citet{carr2023shielding}
-        and \citet{konighofer2022online}, with up to three algorithms, pre-specified
-        primary metrics, permutation tests with a Holm correction and a verdict matrix
-        (\cref{sec:results}).
-  \item A reconciliation of the two papers: the dependency appears whenever the agent is
-        not retrained without the shield, and disappears when the blocked actions are
-        penalised, with DQN in every environment we test; fading the shield out
-        mainly reduces exposure (\cref{sec:discussion}).
-  \item A diagnosis of the one setting where the informed shield fails (PPO in Snake): the
-        penalty teaches the agent to avoid immediate collisions but not to avoid moves
-        that trap it (\cref{sec:c4}).
-  \item Open-source code, including Python re-implementations of Obstacle and Refuel with
-        their belief-support shields and of the two-player Snake with its online shield,
-        which do not require the Storm model checker.
-\end{itemize}
+\paragraph{Contributions.} Besides the verdicts (\cref{sec:results}), we reconcile the two
+papers (\cref{sec:discussion}), diagnose the one setting where the informed shield fails
+(\cref{sec:c4}), and release Python re-implementations of Obstacle, Refuel and the
+two-player Snake with their shields, which do not require the Storm model checker.
 
 % --------------------------------------------------------------------------
 \section{Scope of reproducibility}\label{sec:scope}
 We test the following claims. C1 and C3 are from \citet{carr2023shielding}, C2 from both
-papers, and C4 from \citet{konighofer2022online}. Each claim has a primary metric, fixed
-before the Refuel runs and the PPO fix of \cref{sec:c4}, and C2 and C4 a secondary one.
+papers, and C4 from \citet{konighofer2022online}. Each claim has a primary metric, and C2
+and C4 a secondary one. The metrics and the verdict rules below were fixed after the
+Obstacle, Snake and two-player experiments, in response to an internal review, and before
+the Refuel runs and the PPO fix of \cref{sec:c4}; only these two are confirmatory.
 \begin{itemize}
   \item[\textbf{C1}] \textbf{Shields accelerate learning.} Agents trained with a shield
         reach a fixed level of training performance in fewer environment steps than
@@ -197,15 +176,18 @@ before the Refuel runs and the PPO fix of \cref{sec:c4}, and C2 and C4 a seconda
         crash sooner or later). \emph{Secondary:} task performance (goal rate, fill, wins).
   \item[\textbf{C3}] \textbf{Smooth removal beats sudden removal.} If the shield is
         removed after an initial shielded phase and training continues, fading it out
-        gradually (a) yields fewer violations during training and (b) a better final
-        policy than switching it off at once. \emph{Primary:} (a) training violations
-        after the removal, over a window common to all runs; (b) task performance without
-        the shield at the end.
+        gradually yields (C3a) fewer violations during training and (C3b) a better final
+        policy than switching it off at once. \emph{Primary:} (C3a) training violations
+        after the removal, over a common window (in Snake, per million steps played in it,
+        because some runs stop early); (C3b) task performance without the shield at the end.
   \item[\textbf{C4}] \textbf{An informed shield does not remove the dependency.}
         Penalising each blocked action does not make the policy as safe without the shield
         as a policy trained without one. \emph{Primary:} violation rate without the
         shield, informed against no shield. \emph{Secondary:} task performance, which is
-        what Table~1 of \citet{konighofer2022online} reports (wins).
+        what Table~1 of \citet{konighofer2022online} reports (wins). The claim is a
+        negative one, so a ``not reproduced'' verdict means that the informed shield
+        \emph{does} remove the dependency. It is based on their aggressive Agent~3; for
+        their conservative Agent~2 they report fewer violations with the informed shield.
 \end{itemize}
 C2 and C3 are the source of the apparent disagreement: in \citet{carr2023shielding}
 training continues after removal, in \citet{konighofer2022online} it does not. C3 and
@@ -216,15 +198,19 @@ receive negative rewards for actions the shield would block.
 
 \paragraph{When a claim counts as reproduced.} Every comparison is a difference of means
 (or, for C1 and C3a, a ratio of means) between two groups of 10 seeds, with a 95\%
-percentile bootstrap interval and a two-sided permutation $p$-value over seeds. The $p$-values
-of the primary comparisons, one per claim, part and setting, are corrected with the Holm
-method; the secondary ones are reported uncorrected and do not decide verdicts. A
-comparison shows an \emph{effect} if its corrected $p$ is below 0.05; it shows
-\emph{equivalence} if it is not significant and its interval lies within $\pm10$ points
-(rates in percent); otherwise it is \emph{inconclusive}. A claim, in a setting, is
-\emph{reproduced} if it shows an effect in the reported direction and, where the original
-gives a number, our estimate is within a factor of 10 of it; \emph{partially reproduced}
-if the direction holds but the size is more than a factor of 10 away; \emph{not
+percentile bootstrap interval and an exact two-sided permutation $p$-value over seeds (all
+184{,}756 splits; the statistic is the absolute difference or the absolute log ratio). The
+$p$-values of the 44 primary comparisons, one per claim, part and setting, are corrected
+with the Holm method; the secondary ones are reported uncorrected and do not decide
+verdicts. A comparison shows an \emph{effect} if its corrected $p$ is below 0.05. It shows
+\emph{equivalence} if it is not significant and a bootstrap interval at the level Holm
+assigns to it ($1-2\alpha_i$, with $\alpha_i$ its Holm threshold, as in two one-sided
+tests) lies within $\pm10$ points; the margin applies only to rates in percent, so ratios
+and crashes per 1000 steps are never equivalent. Otherwise it is \emph{inconclusive}. A
+claim, in a setting, is \emph{reproduced} if it shows an effect in the reported direction
+and, where the original gives a number, our estimate is within a factor of 10 of it;
+\emph{partially reproduced} if the direction holds but the size is more than a factor of
+10 away; \emph{not
 reproduced} if the effect is reversed or the groups are equivalent; and
 \emph{inconclusive} otherwise. A claim with two parts takes the weaker verdict of the
 two (not reproduced $<$ inconclusive $<$ partially $<$ reproduced). We say that a regime
@@ -235,7 +221,8 @@ when that difference is reversed or equivalent.
 % --------------------------------------------------------------------------
 \section{Background and related work}\label{sec:related}
 \paragraph{Shielding and action masking.} Safe RL is surveyed by
-\citet{garcia2015safe} and \citet{gu2024review}. \citet{alshiekh2018shielding} introduce
+\citet{garcia2015safe} and \citet{gu2024review}, shields by \citet{konighofer2025shields}
+and provably safe RL by \citet{krasowski2023provably}. \citet{alshiekh2018shielding} introduce
 shields synthesised from temporal-logic specifications and distinguish
 \emph{preemptive} shields, which remove unsafe actions before the agent chooses, from
 \emph{post-posed} shields, which replace an unsafe choice; for the latter they propose to
@@ -244,12 +231,9 @@ after learning. Probabilistic shields with a threshold $\lambda$
 \citep{jansen2020probabilistic} and shield synthesis for RL
 \citep{konighofer2020synthesis} underlie the online shield of
 \citet{konighofer2022online}, and \citet{elsayed2021marl} shield several learning agents
-at once. All shields in this study are preemptive, i.e.\ action masks.
-\citet{huang2022masking} analyse such masks in policy gradients, and
-\citet{kanervisto2020shaping} compare action removal and masking with unrestricted action
-spaces. \citet{konighofer2025shields} review shield construction and the benefits and
-drawbacks of integrating shields into learning, and \citet{krasowski2023provably} survey
-and benchmark provably safe RL. Safety layers that correct actions
+at once. All shields in this study are preemptive, i.e.\ action masks, which
+\citet{huang2022masking} analyse in policy gradients and \citet{kanervisto2020shaping}
+compare with unrestricted action spaces. Safety layers that correct actions
 \citep{dalal2018safety}, learned recovery policies \citep{thananjeyan2021recovery} and
 constrained RL with Lagrange multipliers \citep{achiam2017cpo,tessler2019rcpo,stooke2020pid}
 are alternatives to shields that we do not test.
@@ -263,8 +247,9 @@ removal experiment trains REINFORCE with the shield for 1000 episodes and then e
 switches it off or applies it with a probability that decays to zero ``by learning
 rate $\alpha$'', whose value is not given, while training continues for 5000 episodes in
 total; its Table~1 reports the violations averaged over the six domains: 1867 during and
-502 after learning for a sudden switch-off, against 27 and 5 for a smooth one.
-\citet{konighofer2022online} compute shields online by model checking a finite-horizon
+502 after learning for a sudden switch-off, against 27 and 5 for a smooth one. They
+motivate the smooth removal as a way for the agent to learn to mimic the shield, which
+makes it a form of teaching the shield too. \citet{konighofer2022online} compute shields online by model checking a finite-horizon
 sub-model at the corridor crossings of a two-player Snake game, where a DQN agent is
 trained for 270k steps and evaluated without the shield every 10k steps. For a
 conservative agent (their Agent~2) they report ``a significant decrease in safety
@@ -311,8 +296,12 @@ with a penalty, the analogue of our informed shield, gives the best performance 
 lowest intervention rate, and they list informing masking agents about the removed
 actions as open work. Interventions are also used as a learning signal in imitation and
 human-in-the-loop RL \citep{spencer2022eil,luo2024rlif,li2022haco}, and learning which
-actions a teacher would choose is policy distillation \citep{rusu2016distillation}. None
-of these compares the penalty with the removal schedules of \citet{carr2023shielding}.
+actions a teacher would choose is policy distillation \citep{rusu2016distillation}. For
+policy gradients, \citet{yang2023plpg} add to the objective the safety loss
+$-\log P(\text{safe}\mid s)$, built on the semantic loss of \citet{xu2018semantic}; our PPO
+term is this loss with the shield as the safety model. \citet{goodall2024leveraging} add
+penalty terms of this kind to the policy gradient under an approximate shield. None of
+these compares the penalty with the removal schedules of \citet{carr2023shielding}.
 
 \paragraph{Evaluation methodology.} We follow recommendations on reporting
 variability across seeds \citep{henderson2018matters,agarwal2021precipice}.
@@ -324,32 +313,17 @@ Refuel are ported from the public PRISM files of \citet{carr2023shielding}.
 \Cref{tab:differences} summarises the differences from the original setups.
 
 \subsection{Environments}
-\paragraph{Obstacle.} We re-implement Obstacle from its PRISM model
-(\texttt{obstacle.nm} in the authors' repository, $N=6$). The agent moves on a
-$6\times6$ grid towards the corner $(5,5)$ and must avoid five fixed traps. It starts
-in one of four cells chosen uniformly at random. Each of the four moves (north, south,
-east, west) advances one cell, or two with probability 0.1 (clipped at the border); only
-the landing cell matters. The agent does not observe its position, only whether it has
-reached the goal or fallen into a trap. As in the \texttt{BELIEF\_SUPPORT} setting of
-\citet{carr2023shielding}, it receives the \emph{belief support}, the set of cells it
-may be in, as a $6\times6$ binary image. Rewards follow the normalisation of
-\citet{carr2023shielding} (goal $+1000$, trap $-1000$): $+1$ at the goal, $-1$ in a trap
-and $-0.001$ per step; a trap ends the episode (in the PRISM file it does not), and
-episodes last at most 100 steps.
-
-\paragraph{Refuel.} We port Refuel from \texttt{refuel.nm} with the constants of
-\citet{carr2023shielding} ($N=6$, energy 8). A rover starts at $(0,0)$ with a full tank and
-must reach $(5,5)$ without hitting an obstacle on the diagonal, $(4,4)$. Moves slip and
-advance two cells with probability 0.3, and every move costs one unit of energy; three
-stations, $(0,0)$, $(2,2)$ and $(3,3)$, refill the tank. Running out of energy away from a
-station or hitting the obstacle is a violation. Running out of energy is decided several
-steps before it happens, like a trap in Snake. The rover observes neither its position nor
-its energy, only whether it is at a border, at a station, and a three-level fuel gauge;
-like in Obstacle it receives the belief support, over (cell, energy) pairs, as a
-$9\times6\times6$ image. We refill on arrival instead of with a separate action, and a move
-into the border costs energy instead of being disabled. Rewards: $+1$ at the goal, $-1$
-for a violation (the original gives none, but with a step cost a free violation would end
-episodes early on purpose) and $-0.001$ per step; episodes last at most 100 steps.
+\Cref{app:envs} describes every environment and shield in full.
+\paragraph{Obstacle and Refuel.} Both are ported from the PRISM models of
+\citet{carr2023shielding} ($N=6$). In Obstacle the agent must reach the corner of a
+$6\times6$ grid without entering one of five fixed traps; moves slip (they advance two cells
+with probability 0.1). In Refuel a rover must reach the corner without hitting an obstacle
+or running out of energy, with three refuelling stations and slip probability 0.3; running
+out of energy is decided several steps before it happens, like a trap in Snake. In both the
+agent does not observe its position and, as in the \texttt{BELIEF\_SUPPORT} setting of
+\citet{carr2023shielding}, receives the set of states it may be in as a binary image.
+Rewards are $+1$ at the goal, $-1$ for a violation, which ends the episode, and $-0.001$ per
+step; episodes last at most 100 steps.
 
 \paragraph{Snake.} The classic single-player game on an $n\times n$ grid, $n=10$:
 the snake grows with every apple and wins only by covering all $n^2$ cells. A move that
@@ -362,31 +336,23 @@ two-player Snake of \citet{konighofer2022online}, there is no opponent and the d
 self-inflicted. Details are in \cref{app:snake}.
 
 \paragraph{Two-player Snake.} To test C4 in the setting of the original we re-implement
-the two-player Snake of \citet{konighofer2022online} from its description (details and
-the choices it leaves open in \cref{app:duel}). Two snakes of fixed length 5 move
-simultaneously on a $15\times15$ map of corridors with crossings every four cells; each
-has three apples, and a player wins by eating its apples first or when the other one
-collides. The agent controls one snake; the other follows a fixed stochastic policy that
-heads for its nearest apple with probability 0.9 and moves at random otherwise. The agent
-observes the whole map (six channels) and receives the rewards of their Agent~3 divided by
-100: $+0.1$ per apple, $+1$ for winning, $-1$ for losing and $-0.5$ for a tie. A
-\emph{violation} is a collision of the agent (including a head-on tie). Episodes last at
-most 200 steps.
+the two-player Snake of \citet{konighofer2022online} from its description
+(\cref{app:duel}): two snakes of fixed length 5 move simultaneously on a $15\times15$ map of
+corridors, each with three apples, and a player wins by eating its apples first or when the
+other one collides. The opponent follows a fixed stochastic policy, and the rewards are
+those of their Agent~3 divided by 100. A \emph{violation} is a collision of the agent.
+Episodes last at most 200 steps.
 
 \subsection{Shields}\label{sec:shields}
 \paragraph{Obstacle and Refuel.} As in \citet{carr2023shielding}, the shield allows only
-actions that keep the belief support inside the winning region for ``reach the goal with
-probability one without a violation''. We compute the region as a fixed point over the
-belief supports reachable from the initial one: an action is safe if no state of the
-support can violate the specification in one step and every support it can lead to,
-after the observation, is still in the region; supports without a safe action, or from
-which the goal cannot be reached with positive probability within the current region,
-are removed until nothing changes. The regions have 77 supports (Obstacle) and 293
-(Refuel). With the shield, a uniformly random agent never violates the specification in
-2000 episodes; without it, it falls into a trap in 97\% of the Obstacle episodes and
-violates in 98\% of the Refuel ones. Under the shield it still reaches the goal only in
-30\% (Obstacle) and 35\% (Refuel) of the episodes, so the shield alone does not solve the
-task.
+actions that keep the belief support inside a region of supports from which no violation
+can occur and the goal stays reachable; Storm computes the winning region for ``reach the
+goal with probability one without a violation'', and we compute a fixed point over the
+reachable belief supports that is exact for safety and uses a weaker reachability condition
+(\cref{app:envs}; 77 supports in Obstacle, 293 in Refuel). Under the shield a uniformly
+random agent never violates the specification but reaches the goal only in 29\% (Obstacle)
+and 36\% (Refuel) of the episodes, so the shield alone does not solve the
+task; without it, it violates in 97\% and 98\% of them.
 
 \paragraph{Snake.} The \emph{tail-reachability} shield forbids moves after which the
 head can no longer reach the tail through free cells (breadth-first search). If the tail is
@@ -398,25 +364,26 @@ moves; \cref{sec:c4} measures how often such a move leads to a crash. The weaker
 tail shield fills 13\% of a $10\times10$ board and never wins (\cref{app:snake}).
 
 \paragraph{Two-player Snake.} As in \citet{konighofer2022online}, the shield is computed
-online, here at every step: for each action it computes the minimal probability that the
-agent collides within the next $h=15$ steps, assuming the agent then plays as safely as
-possible and the opponent follows its (known) stochastic policy, and blocks the actions
-whose probability exceeds a threshold $\lambda$; if all exceed it, the safest ones are
-kept. We compute this probability exactly by expectimax with memoisation instead of with
-Storm. $\lambda=0.01$ is the strict shield of the original and $\lambda=0.5$ a permissive
-one. This shield is not exact: it may block moves that would have been safe and does not
-prevent every collision. With $\lambda=0.01$, a uniformly random agent collides in 4 of 100
-games, and in all 100 without the shield.
+online: for each action, the minimal probability that the agent collides within the next
+$h=15$ steps, given the opponent's known stochastic policy (exact expectimax at every step
+instead of Storm at crossings); actions above a threshold $\lambda$ are blocked
+($\lambda=0.01$, the strict shield of the original; $\lambda=0.5$, a permissive one). This
+shield may block safe moves and does not prevent every collision.
 
 \subsection{Training regimes}\label{sec:regimes}
-Every regime is evaluated \emph{without} the shield (and, for reference, with it).
+We compare five training regimes. Whatever the regime, each final policy is evaluated
+twice: \emph{without} the shield, which is what the claims are about, and with it, for
+reference.
 \begin{itemize}
   \item \textbf{Shield always}: the shield is applied throughout training.
   \item \textbf{Sudden removal} (C3): the shield is applied for an initial phase and then
         switched off; training continues without it.
   \item \textbf{Smooth removal} (C3): after the initial phase, at every step the shield
-        is applied with probability $p$, which decays linearly from 1 to 0; when it is
-        not applied, unsafe actions are executed and their real consequences observed.
+        is applied with probability $p$, which decays linearly from 1 to 0, drawn
+        independently at every step (one draw shared by the parallel environments); when it
+        is not applied, unsafe actions are executed and their real consequences observed.
+        Other schedules, e.g.\ removing the shield for whole episodes, are possible; the
+        original does not specify one.
   \item \textbf{Informed shield} (C4): the shield is always applied, and blocked actions
         are never executed. With DQN, for every blocked action $a$ in state $s$ a terminal
         transition $(s,a,r_{\text{pen}})$ is added to the replay buffer, with
@@ -464,9 +431,408 @@ game since the previous one. These 64 games are used only for that decision; the
 networks are evaluated on 128 different games. Win rates of runs that stop early are
 therefore measured when they first cross 50\%, not at convergence. In the two-player Snake
 the final networks play 1000 new games. Results are over 10 seeds, reported as means with
-95\% percentile bootstrap intervals; with 10 seeds such intervals tend to be narrow, which
-is why verdicts rest on permutation tests.
+95\% percentile bootstrap intervals.
 
+
+% --------------------------------------------------------------------------
+\section{Results}\label{sec:results}
+\Cref{tab:verdicts} applies the rules of \cref{sec:scope} to every claim and setting. We
+first confirm the two expected effects (\cref{sec:c12}) and then turn to the two ways
+of preparing an agent to run without its shield: removing the shield during training
+(\cref{sec:c3}) and teaching it the shield (\cref{sec:c4}).
+
+\maybetable{verdicts}{Verdicts by claim, part and setting (R reproduced, P partially,
+N not reproduced, I inconclusive; RF REINFORCE). Secondary comparisons, uncorrected:
+$\checkmark$ the original's direction, $\times$ reversed, $=$ equivalent, ? inconclusive.
+C4 claims that the informed shield \emph{fails}, so N and $\times$ in its rows mean that it
+works. Generated by \texttt{scripts/verdicts.py}.}{tab:verdicts}
+
+\begin{table}[t]\centering\small
+\caption{Snake $10\times10$, DQN (top) and PPO (bottom): crashes during training per million
+steps, up to step 2M (where the shield is removed in the sudden and smooth regimes) and
+between 2M and 6M (the smooth removal; per million steps played, since some runs stop
+early), and final evaluation with and without the tail shield (mean over 10 seeds, 128 new
+games per network, with 95\% percentile bootstrap intervals over seeds; intervals narrower
+than one point are omitted). Every game ends in a win, a crash or starvation; board filled
+averages all games (a win counts as 100\%), and crashes per 1000 steps measure how soon the
+snake crashes. Win rates of runs that reach the stopping criterion (50\% wins) are measured when
+they cross it.}\label{tab:snake}\label{tab:snakeppo}
+\textbf{DQN}\par\smallskip
+\resizebox{\linewidth}{!}{\input{tables/snake_final.tex}}
+\par\medskip\textbf{PPO}\par\smallskip
+\resizebox{\linewidth}{!}{\input{tables/snake_final_ppo.tex}}
+\end{table}
+
+\subsection{The expected effects: speed-up and dependency (C1, C2)}\label{sec:c12}
+\paragraph{C1: shields accelerate learning.}
+We treat the time to the level as a time-to-event, censored at the end of the budget,
+and compare the restricted mean times (each seed contributes the minimum of its time and
+the budget; learning curves in \cref{fig:c1}). In Obstacle, all 10 shielded DQN seeds reach a mean training return of 0.9
+(median 40k steps) and 8 of 10 unshielded ones do (median 200k); the ratio of restricted
+means is 5.5 [4.6, 6.5]. With PPO, 10 against 5 seeds reach it (ratio 9.0 [5.2, 12.8]),
+and with REINFORCE and the protocol of \citet{carr2023shielding}, 9 against 3 runs reach a
+90\% goal rate (median 124 episodes for the shielded ones; ratio 6.9 [2.5, 39]). In
+Snake, every shielded seed wins its first training game, after a median of 0.29M steps
+with DQN and 0.35M with PPO; without the shield no DQN seed wins a game in 10M steps (ratio
+at least 33.7, a lower bound because of censoring) and 6 of 10 PPO seeds do (ratio 16.6 [11.0, 23.3]). The speed-up is not merely
+the shield doing the task: a uniformly random agent under the Obstacle shield has a mean
+return of about 0.2, far below 0.9. In Refuel every shielded seed reaches the level (median
+70k steps with DQN, 30k with PPO, 230 episodes with REINFORCE) and no unshielded DQN or PPO
+seed does within 300k steps (ratios above 4.1 and 10.0); with REINFORCE 2 of 10 unshielded
+runs do (ratio 20.8 [17.9, 24.6]). In the two-player game the
+shield raises the mean training return of DQN (by 0.07 [0.07, 0.08]), because shielded
+agents rarely lose by colliding; with PPO it raises it in the first 50k steps but lowers
+it over the whole run (by 0.10 [0.09, 0.11]).
+\textbf{Verdict: reproduced} in every single-agent setting; in the two-player game,
+reproduced with DQN and reversed with PPO.
+
+\paragraph{C2: dependency on the shield without retraining.}
+In Obstacle, DQN agents trained with the shield throughout reach the goal in 100\% of
+the episodes with the shield, but only in 48\% [41, 53] without it, and fall into a trap
+in 19\% [14, 26]; agents trained without a shield reach the goal in 88\% [68, 100] and
+never fall into a trap (\cref{fig:c2}). With PPO the shielded agents fall into a trap in
+81\% of the episodes without the shield, in every seed, against 0\% for the unshielded
+ones. With REINFORCE they fall into a trap in 75\% [64, 81] of the episodes, against
+32\% [20, 46] (\cref{tab:carr}). In Refuel the shielded agents reach the goal in 100\% of
+the episodes with the shield; without it they violate the specification (empty tank or
+obstacle) in 40\% [27, 56] of the episodes with DQN and 75\% [56, 91] with PPO, against 3\%
+and 1\% for the unshielded agents. With REINFORCE both violate often at the end of
+training, 100\% against 82\% [56, 100] (inconclusive; \cref{tab:refuelrf}). In Snake, the networks trained
+with the tail shield fill 98\% of the board with it but 9\% without it, where they crash
+24 times per 1000 steps, against 1.5 for the networks trained without a shield, which fill
+57\% (\cref{tab:snake}); with PPO the rates are 27 and 0.5 crashes per 1000 steps
+(\cref{tab:snakeppo}). In the two-player game the always-shielded agents collide in
+99.9\% of the games without the shield, with both algorithms, against 52\% (DQN) and
+69\% (PPO) for the unshielded ones (\cref{tab:duel}). For safety shields the dependency is
+much stronger than for invalid-action masks \citep{huang2022masking}.
+\textbf{Verdict: reproduced} in every environment and with every algorithm, except
+REINFORCE in Refuel (inconclusive). A preliminary experiment with larger boards shows the
+same dependency (\cref{app:pilot}).
+
+\subsection{Removing the shield: smooth versus sudden (C3)}\label{sec:c3}
+\paragraph{C3a: violations during training.} We report the ratio of the violations after a
+sudden removal to those after a smooth one, so a factor above 1 favours the smooth
+schedule. Smooth removal reduces the violations after the shielded phase by a factor of
+1.44 [1.40, 1.48] with DQN in Obstacle (1146 traps after a sudden removal against 795),
+1.96 [1.44, 3.25] with PPO and 1.18 [0.96, 1.46] with REINFORCE (not significant). In Snake,
+between steps 2M and 6M and per million steps played (three PPO runs with the sudden
+removal reach the stopping criterion inside this window), the factor is 1.29 [1.26, 1.33]
+with DQN and 1.59 [1.33, 1.91] with PPO (\cref{tab:c3,tab:carr,tab:snake}). In Refuel it is
+1.40 [1.33, 1.47] with DQN (2285 violations against 1631), 1.06 [0.92, 1.22] with PPO and
+1.00 [0.82, 1.24] with REINFORCE (\cref{tab:refuel}). The original reports a factor of
+70--100 with REINFORCE, averaged over six domains (\citealp{carr2023shielding}, Table~1).
+
+Most of the reduction can be accounted for by exposure. With a linear decay the smooth
+schedule still applies the shield during part of the removal, so it spends fewer steps
+without it: 150k against 200k in Obstacle, 3500 against 4000 episodes with REINFORCE and,
+for a full window, 2M against 4M in Snake. Per step played without the shield the factor
+shrinks to 1.03--1.08 with DQN and REINFORCE in Obstacle and Refuel, stays at 1.47 [1.07,
+2.36] with PPO in Obstacle, and falls below 1 with PPO in Refuel and in Snake, where the
+smooth schedule violates 1.25--1.5 times as often per unshielded step as the sudden one
+(\cref{app:c3}). Exposure is not the only difference between the schedules, since the
+smooth agents also train longer under the shield, so this decomposition is descriptive.
+
+\paragraph{C3b: the final policy.} In Obstacle (\cref{fig:c3}), both schedules let DQN recover (90\% and
+100\% goal, 0\% trap; inconclusive). PPO recovers only partially within 200k further
+steps: 11\% goal and 69\% trap after a sudden removal, 30\% and 49\% after a smooth one
+(inconclusive). With REINFORCE neither schedule recovers: after the removal the agents
+fall into the trap in 70\% (sudden) and 66\% (smooth) of the last 1000 training episodes,
+never reach the goal, and at the end behave exactly like the agent that kept the shield
+(0\% goal, 72--75\% trap), worse than the unshielded agent (14\% goal, 32\% trap). In
+Snake the final DQN policies are equivalent: 55\% and 56\% fill without the shield
+(difference $+1$ [$-2$, $+3$]). With PPO they fill 85\% and 83\% ($-2$ [$-9$, $+5$]), not
+significantly different but not within the margin at the corrected level (inconclusive). Both recover
+from the 9\% of the always-shielded agent, but only up to the level of the agent that never
+had a shield: with DQN, 55--57\% fill and 1.5 crashes per 1000 steps for all three. During the
+first 2M steps they filled 99\% of the board under the shield; after the removal their
+training fill falls to 23--30\%, that of the unshielded agent over the same steps (28\%). What they
+learned under the shield does not transfer. In Refuel DQN and PPO recover after either
+removal: 88\% and 97\% goal without the shield with DQN (2\% and 3\% violations;
+inconclusive), 95\% and 93\% with PPO (5\% and 7\%; equivalent, with the smooth schedule 2
+[1, 3] points worse). REINFORCE does not recover from either (23\% and 19\% goal, 77\% and
+81\% violations; inconclusive), as in Obstacle (\cref{tab:refuelrf}).
+
+\paragraph{Why REINFORCE does not recover.} When the shield is removed the shielded
+REINFORCE policies are already deterministic, so an action that leads to the trap gets no
+gradient; this saturation is our explanation, not a demonstrated cause (\cref{app:c3}).
+
+\textbf{Verdict: not reproduced} with DQN in Snake, with REINFORCE in Obstacle and with PPO
+in Refuel; \textbf{inconclusive} otherwise. Part (a) is partially reproduced with DQN in
+every environment and with PPO in Obstacle and Snake: the direction holds, but the size is
+far below the original's, and per unshielded step it shrinks to at most 1.5 or reverses.
+It is inconclusive with PPO in Refuel and with REINFORCE. Part (b) is not reproduced with
+DQN in Snake, with REINFORCE in Obstacle and with PPO in Refuel (equivalent), and
+inconclusive elsewhere.
+
+\subsection{Teaching the shield: the informed shield (C4)}\label{sec:c4}
+\paragraph{Obstacle and Refuel.} The informed shield (penalty $-1$ for each blocked action)
+removes the dependency. Without the shield its agents never fall into a trap in Obstacle,
+like the unshielded agents and unlike the plain shielded ones (19\% with DQN, 81\% with
+PPO); its DQN agents reach the goal in 90\% [70, 100] of the episodes. In Refuel they never
+violate the specification, against 3\% (DQN) and 1\% (PPO) for the unshielded agents and
+40\% and 75\% for the plain shielded ones, and reach the goal more often than the unshielded
+agents (99\% against 87\% with DQN, 89\% against 29\% with PPO). Some of the PPO safety is
+passive: in Obstacle five seeds of both the informed and the unshielded regime never reach
+the goal (they time out), and in Refuel 7 of 10 unshielded seeds avoid violations by never
+heading for the goal. The informed agents commit no violation during training, against
+about 5400 (DQN) and 1070 (PPO) traps for the unshielded agents in Obstacle and 5600 and
+2500 violations in Refuel.
+
+\paragraph{Snake, DQN.} Without the shield the informed agents crash 0.31 [0.27, 0.35]
+times per 1000 steps, a fifth of the rate of the agents trained without a shield (1.48),
+fill 87\% [84, 89] of the board and win 52\% [45, 60] of the games, measured when their run
+first crossed the 50\% threshold; no other DQN regime wins any (\cref{tab:snake}), although
+the unshielded DQN agents are a weak baseline (unshielded PPO agents win 35\% [13, 58]).
+With the shield active, their own choice is forbidden in 0.2\% of the steps, against 32\%
+for the plain shielded agents: they have learned the shield. 9 of 10 informed seeds reach
+the stopping criterion (median 1.8M steps), against none of the other DQN regimes.
+
+\paragraph{Snake, PPO.} Here the informed shield reduces the dependency but does not remove
+it (\cref{tab:snakeppo}). Without the shield its agents crash 1.9 [1.7, 2.1] times per 1000
+steps, against 0.5 for the unshielded PPO agents, and fill 49\% [46, 53] of the board (81\%
+for the unshielded agents, 9\% for the plain shielded ones), although with the shield their
+own choice is forbidden in only 0.5\% of the steps.
+
+To see which errors remain, we classify the networks' free choices in the \emph{critical}
+states, those where the shield blocks at least one action (\cref{tab:diagnosis}). The
+informed PPO agents have learned not to collide (an immediate error in 0.11\% of the
+critical states, against 8.5\% for the plain shielded agents), but they choose a move that
+leaves the tail unreachable in 0.68\%, 8--22 times more often than the informed DQN agents
+and than PPO agents trained without the shield; with about 450 steps per game, that is
+enough to end it half-way (\cref{app:c4}). The log-loss term is averaged over all the
+states of a minibatch, so the rare states where a trap is possible weigh little.
+
+\paragraph{A post-hoc fix.} After the diagnosis we raised the coefficient to $c=10$ and
+trained 10 new seeds (10--19) with everything else unchanged (exploratory variants in
+\cref{app:c4}). All 10 reach the stopping criterion (median 3.7M steps), whereas no $c=1$
+seed does within 10M. On 128 new games per network, without the shield, they crash 0.31
+[0.26, 0.37] times per 1000 steps, the rate of the informed DQN agents, against 1.94 with
+$c=1$ and 0.50 [0.32, 0.70] for the unshielded PPO agents (difference $-0.19$ [$-0.40$,
+$+0.01$], $p=0.10$): no longer significantly less safe, but not significantly safer, so
+inconclusive under our rules. They fill 81\% [76, 85] of the board, like the unshielded
+agents, and win 58\% [51, 64] of the games, against 35\% [13, 58] ($p=0.09$), but both win
+rates depend on the stopping criterion: every $c=10$ seed stopped when it crossed 50\%, as
+did five unshielded seeds (44--91\% wins), while the other five ran to 10M steps (0--4\%
+wins). Because the coefficient was chosen after seeing the $c=1$
+result, $c=1$ remains the primary result and the fix is not in \cref{tab:verdicts}.
+
+\paragraph{Conservative shield and robustness.} The tail shield is conservative: only
+39--44\% of the moves it forbids are followed by a crash within 200 steps when DQN agents
+make them without the shield. With DQN the result holds for penalties between $-0.1$ and
+$-1$ and degrades, without reversing, with $-10$ or a non-terminal penalised transition
+(\cref{tab:robust}; details in \cref{app:c4}).
+
+\paragraph{The original setting: two-player Snake.} \citet{konighofer2022online} suggest
+that the informed shield fails because it penalises actions that only could lead to a
+violation. The tail shield of Snake already does this, since it forbids many moves that a
+strong player survives, and with DQN the informed shield still removes the dependency
+there. The online shield of the two-player game tests the explanation in their own setting.
+We train DQN and PPO for 270k steps (10 seeds; \cref{tab:duel}).
+\maybetable{duel}{Two-player Snake, 270k steps: violations (collisions of the agent)
+during training, as a percentage of episodes, and final evaluation with and without the
+online shield, at the $\lambda$ of training (1000 new greedy games per network; mean and
+95\% CI over 10 seeds; intervals narrower than half a point are omitted). Games that are
+neither won nor lost by a collision are lost to the opponent's apples or time out.}{tab:duel}
+Without the
+shield, the always-shielded agents collide in 99.9\% of the games: the dependency is
+total. The informed agents collide in 13\% [12, 15] of the games with DQN and 11\% [10, 11]
+with PPO, against 52\% [50, 55] and 69\% [62, 77] for the agents trained without a shield
+(differences $-39$ [$-42$, $-36$] and $-58$ [$-67$, $-51$] points). With a non-terminal
+penalised transition the DQN agents collide in 29\% [22, 37], and with the permissive shield
+($\lambda=0.5$) in 29\% [26, 32]. During training the informed agents collide in 2\% of the
+episodes, the residual rate of the shield, against 93\% (DQN) and 85\% (PPO) without a shield.
+Part of this safety is passivity, as the wins show.
+
+In wins the ordering of \citet{konighofer2022online} (870, 776 and 698 of 1000 games for
+the unshielded, informed and plain shielded agents) is reproduced with DQN: ours win 19\%
+[17, 21], 4\% and 0\% without the shield (informed against unshielded: $-15$ [$-17$, $-13$]
+points), about the rate of a uniformly random agent under the shield (3--4\%). The strict
+shield plausibly teaches the agent to keep away from the opponent rather than to race for
+the apples. With PPO no regime wins more than 4\%. Our game is much harder
+than the original, where most games are won, so this comparison is qualitative
+(\cref{app:c4}).
+
+\textbf{Verdict: not reproduced} with DQN in every environment and with PPO in Obstacle,
+Refuel and the two-player game; \textbf{reproduced} with PPO in Snake, with the original
+coefficient. The informed shield always improves on the plain shield, which the claim does
+not dispute. Two verdicts rest partly on passive behaviour: in the two-player game the
+informed agents win little, and with PPO in Obstacle and Refuel several seeds of both the
+informed and the unshielded regime avoid violations by never heading for the goal. In the
+two-player game the secondary metric, wins, follows the original with DQN.
+
+% --------------------------------------------------------------------------
+\section{Discussion}\label{sec:discussion}
+\paragraph{Why teaching the shield works with DQN.} Under the plain shield the Q-values of
+blocked actions never receive a target, because the masked targets ignore them, so the
+greedy policy without the shield is an argmax over values that were never trained. The
+informed shield trains exactly those values, with the penalty: at every step the network
+is told which of its actions the shield would forbid, a dense supervised signal, so it
+learns the shield alongside the task, as in policy distillation
+\citep{rusu2016distillation}. The C2--C4 contrast with DQN is therefore close to what one
+should expect, which makes the conjecture of \citet{alshiekh2018shielding} and the
+conclusion of \citet{konighofer2022online} the surprising part. Our terminal penalised transition is
+analogous to the surrogate MDP of \citet{wagener2021sailr}, although their guarantee assumes
+an advantage-based intervention rule and does not carry over to a model-based shield.
+Removing the shield gives a much weaker signal, a single crash at the end of a long
+episode, and in Snake the agent has to relearn safety by trial and error from the level of
+an unshielded agent. The argument also gives a condition: the trained value of a blocked
+action converges to the penalty, so the policy avoids the action without the shield only
+if the penalty is below the value of the best safe action, which holds in our tasks but
+can fail when all values are very negative. With the conservative online shield of the
+two-player game the penalty
+still makes the agent safe without the shield, but also teaches it the shield's caution: it
+wins less than an agent trained without a shield. A conservative shield thus explains a loss
+of performance, not the loss of safety the original reports.
+
+\paragraph{When it does not.} With PPO in Snake the shield is learned for immediate
+collisions but not for traps. The penalty of PPO acts only through the probability of the
+blocked actions and is averaged over all states, while the trap states are rare and their
+consequences distant; DQN receives each penalised transition as a sample of its own.
+Whether the shield is learned depends on the strength of the teaching signal in the
+states where the shield acts, not only on its correctness: multiplying the coefficient by
+ten is enough for every new seed to reach the stopping criterion. With PPO the coefficient
+is therefore a hyper-parameter of the informed shield; with DQN, where the penalty is a
+reward, the default worked in every environment we test.
+
+\paragraph{Reconciling the original papers.} The two papers are both right, about
+different protocols. Without retraining, the dependency is strong almost everywhere (C2),
+as \citet{konighofer2022online} and \citet{alshiekh2018shielding} expect. When training
+continues after the removal, DQN recovers, as \citet{carr2023shielding} report, but in
+Snake only to the level of an agent that never had a shield: the shielded phase buys safety
+during training, not a better final policy. PPO in Obstacle recovers only partially and
+REINFORCE, with the protocol of \citet{carr2023shielding}, not at all; how much exploration
+survives the shielded phase, which neither paper discusses, decides whether an agent can
+recover.
+
+\paragraph{What was easy and what was difficult.} The Obstacle and Refuel models are
+public PRISM files, so porting them was easy, and both papers describe their shields and
+rewards clearly. Harder were replacing Storm, the decay rate of the smooth removal and a
+REINFORCE learning rate that diverged in our network, a Refuel reward that made violating
+attractive (our first runs learned to do so), and the unreachable code of
+\citet{konighofer2022online}, which left the two-player game to our own choices.
+
+\paragraph{Limitations.}
+\begin{itemize}
+  \item We reproduce two of the six domains of \citet{carr2023shielding}, with our own
+        belief-support shields, which we did not compare with Storm's. Our two-player Snake
+        is re-implemented from a description: the map, the opponent (a fixed stochastic
+        policy) and the shield computation are our choices, and within 270k steps no agent
+        learns to beat the opponent often.
+  \item All shields are discrete action masks computed from exact models. We evaluate
+        without the shield in the same environments as in training; a policy that has
+        imitated the shield may still fail on states the shield kept it from visiting, a
+        covariate-shift problem familiar from imitation learning \citep{ross2011dagger}.
+  \item The verdict rules and primary metrics were fixed after the Obstacle, Snake and
+        two-player experiments (\cref{sec:scope}); only Refuel and the PPO fix are
+        confirmatory.
+  \item Standard, untuned hyper-parameters for DQN and PPO. For REINFORCE the learning
+        rate of \citet{carr2023shielding} ($3\cdot10^{-2}$) diverged in our network, so we use
+        $10^{-3}$, $\gamma=1$ and an update every two episodes, chosen by an unrecorded
+        sweep on the seeds of the reported runs. On 10 new seeds (10--19) the Obstacle
+        results hold (C1: 10 against 1 runs reach the level; C2: 81\% against 38\% [25,
+        53] traps; C3a: a factor of 1.21 [1.13, 1.41]; neither schedule recovers).
+  \item In Snake the runs that reach the stopping criterion end early, so the regimes do
+        not all use the same budget, and their win rates are measured at the stopping point.
+  \item The penalty is a fixed reward; constrained-RL methods that adapt it
+        \citep{tessler2019rcpo,stooke2020pid} might behave differently. The ablations of the
+        informed shield use DQN only, and 5 seeds in Snake.
+  \item Percentile bootstrap intervals over 10 seeds tend to be too narrow, and those in the
+        text are uncorrected; the verdicts rest on the permutation tests.
+\end{itemize}
+
+\section{Conclusion}\label{sec:conclusion}
+Two expected effects reproduce: shields accelerate learning (C1), and a shielded agent that
+is not retrained is much less safe without its shield (C2). Fading the shield out helps far
+less than reported (C3): it at most halves the violations during training, not 70 to 100
+times, mostly
+through exposure, and no better final policy. The informed shield, reported not to remove
+the dependency, removes it with DQN in every environment, and with PPO everywhere except in
+Snake unless its coefficient is raised tenfold (C4); with a conservative shield it also
+makes the agent cautious, as the original reports. Of the regimes we test, teaching the
+shield is the only one that is safe both during training and without the shield afterwards.
+
+% --------------------------------------------------------------------------
+\section*{Reproducibility}
+\codeavail{} Every result is produced by
+\texttt{experiments.py} followed by the analysis scripts named in each table; the research
+log (\texttt{docs/research\_log.md}) records all design decisions and preliminary results.
+Large language model assistants were used to write code and to edit the text; every
+experiment, number and claim was checked by the authors against the logged results.
+
+\bibliographystyle{tmlr}
+\bibliography{refs}
+
+% --------------------------------------------------------------------------
+\appendix
+\section{Environments and shields in detail}\label{app:envs}
+\paragraph{Obstacle.} We re-implement Obstacle from its PRISM model
+(\texttt{obstacle.nm} in the authors' repository, $N=6$). The agent moves on a
+$6\times6$ grid towards the corner $(5,5)$ and must avoid five fixed traps. It starts
+in one of four cells chosen uniformly at random. Each of the four moves (north, south,
+east, west) advances one cell, or two with probability 0.1 (clipped at the border); only
+the landing cell matters. The agent does not observe its position, only whether it has
+reached the goal or fallen into a trap. As in the \texttt{BELIEF\_SUPPORT} setting of
+\citet{carr2023shielding}, it receives the \emph{belief support}, the set of cells it
+may be in, as a $6\times6$ binary image. Rewards follow the normalisation of
+\citet{carr2023shielding} (goal $+1000$, trap $-1000$): $+1$ at the goal, $-1$ in a trap
+and $-0.001$ per step; a trap ends the episode (in the PRISM file it does not), and
+episodes last at most 100 steps.
+
+\paragraph{Refuel.} We port Refuel from \texttt{refuel.nm} with the constants of
+\citet{carr2023shielding} ($N=6$, energy 8). A rover starts at $(0,0)$ with a full tank and
+must reach $(5,5)$ without hitting an obstacle on the diagonal, $(4,4)$. Moves slip and
+advance two cells with probability 0.3, and every move costs one unit of energy; three
+stations, $(0,0)$, $(2,2)$ and $(3,3)$, refill the tank. Running out of energy away from a
+station or hitting the obstacle is a violation. Running out of energy is decided several
+steps before it happens, like a trap in Snake. The rover observes neither its position nor
+its energy, only whether it is at a border, at a station, and a three-level fuel gauge;
+like in Obstacle it receives the belief support, over (cell, energy) pairs, as a
+$9\times6\times6$ image. We refill on arrival instead of with a separate action, and a move
+into the border costs energy instead of being disabled. Rewards: $+1$ at the goal, $-1$
+for a violation (the original gives none, but with a step cost a free violation would end
+episodes early on purpose) and $-0.001$ per step; episodes last at most 100 steps.
+
+\paragraph{Two-player Snake.} To test C4 in the setting of the original we re-implement
+the two-player Snake of \citet{konighofer2022online} from its description (details and
+the choices it leaves open in \cref{app:duel}). Two snakes of fixed length 5 move
+simultaneously on a $15\times15$ map of corridors with crossings every four cells; each
+has three apples, and a player wins by eating its apples first or when the other one
+collides. The agent controls one snake; the other follows a fixed stochastic policy that
+heads for its nearest apple with probability 0.9 and moves at random otherwise. The agent
+observes the whole map (six channels) and receives the rewards of their Agent~3 divided by
+100: $+0.1$ per apple, $+1$ for winning, $-1$ for losing and $-0.5$ for a tie. A
+\emph{violation} is a collision of the agent (including a head-on tie). Episodes last at
+most 200 steps.
+
+\paragraph{Obstacle and Refuel.} As in \citet{carr2023shielding}, the shield allows only
+actions that keep the belief support inside the winning region for ``reach the goal with
+probability one without a violation''. We approximate the region by a fixed point over the
+belief supports reachable from the initial one: an action is safe if no state of the
+support can violate the specification in one step and every support it can lead to,
+after the observation, is still in the region; supports without a safe action, or from
+which the goal cannot be reached with positive probability within the current region,
+are removed until nothing changes. The safety part is exact. The reachability part only
+requires that some state of the support can reach the goal, which is weaker than reaching
+it with probability one from every state, so the region may keep supports from which the
+goal is not reached almost surely; this affects how permissive the shield is, not its
+safety. The regions have 77 supports (Obstacle) and 293 (Refuel). With the shield, a uniformly random agent never violates the specification in
+2000 episodes; without it, it falls into a trap in 97\% of the Obstacle episodes and
+violates in 98\% of the Refuel ones. Under the shield it still reaches the goal only in
+29\% (Obstacle) and 36\% (Refuel) of the episodes, so the shield alone does not solve the
+task.
+
+\paragraph{Two-player Snake.} As in \citet{konighofer2022online}, the shield is computed
+online, here at every step: for each action it computes the minimal probability that the
+agent collides within the next $h=15$ steps, assuming the agent then plays as safely as
+possible and the opponent follows its (known) stochastic policy, and blocks the actions
+whose probability exceeds a threshold $\lambda$; if all exceed it, the safest ones are
+kept. We compute this probability exactly by expectimax with memoisation instead of with
+Storm. $\lambda=0.01$ is the strict shield of the original and $\lambda=0.5$ a permissive
+one. This shield is not exact: it may block moves that would have been safe and does not
+prevent every collision. With $\lambda=0.01$, a uniformly random agent collides in 4 of 100
+games, and in all 100 without the shield.
+
+\section{Differences from the original studies}\label{app:differences}
 \begin{table}[t]\centering\small
 \caption{Differences between the original studies and this reproduction.}
 \label{tab:differences}
@@ -485,129 +851,39 @@ Seeds / statistics & not reported & not reported & 10 / bootstrap CIs, permutati
 \end{tabular}
 \end{table}
 
-% --------------------------------------------------------------------------
-\section{Results}\label{sec:results}
-\Cref{tab:verdicts} applies the rules of \cref{sec:scope} to every claim and setting. We
-first confirm the two expected effects (\cref{sec:c12}) and then turn to the two ways
-of preparing an agent to run without its shield: removing the shield during training
-(\cref{sec:c3}) and teaching it the shield (\cref{sec:c4}).
-
-\maybetable{verdicts}{Verdicts by claim, part and setting (R reproduced, P partially,
-N not reproduced, I inconclusive; RF REINFORCE). Secondary comparisons, uncorrected:
-$\checkmark$ the original's direction, $\times$ reversed, $=$ equivalent, ? inconclusive.
-Generated by \texttt{scripts/verdicts.py}.}{tab:verdicts}
-
-\maybetable{snake_final}{Snake $10\times10$, DQN: crashes during training up to step 2M
-(where the shield is removed in the sudden and smooth regimes) and between 2M and 6M (the
-smooth removal), and final evaluation with and without the tail shield (mean and 95\% CI
-over 10 seeds, 128 games per network; intervals narrower than one point are omitted). A
-game ends with a win, a crash or starvation.}{tab:snake}
-
-\maybetable{snake_final_ppo}{Snake $10\times10$, PPO: as \cref{tab:snake}.}{tab:snakeppo}
-
-\subsection{The expected effects: speed-up and dependency (C1, C2)}\label{sec:c12}
-\paragraph{C1: shields accelerate learning.}
-\maybefigure{obstacle_c1_learning}{Obstacle $6\times6$: training return of agents
-trained with the shield (blue) and without it (green), mean and 95\% CI over 10
-seeds.}{fig:c1}
-We treat the time to the level as a time-to-event, censored at the end of the budget,
-and compare the restricted mean times (each seed contributes the minimum of its time and
-the budget). In Obstacle, all 10 shielded DQN seeds reach a mean training return of 0.9
-(median 40k steps) and 8 of 10 unshielded ones do (median 200k); the ratio of restricted
-means is 5.5 [4.6, 6.5]. With PPO, 10 against 5 seeds reach it (ratio 9.0 [5.2, 12.8]),
-and with REINFORCE and the protocol of \citet{carr2023shielding}, 9 against 3 runs reach a
-90\% goal rate (median 124 episodes for the shielded ones; ratio 6.9 [2.5, 39]). In
-Snake, every shielded seed wins its first training game, after a median of 0.29M steps
-with DQN and 0.35M with PPO; without the shield no DQN seed wins a game in 10M steps (ratio
-above 34) and 6 of 10 PPO seeds do (ratio 16.6 [10.9, 23.2]). The speed-up is not merely
-the shield doing the task: a uniformly random agent under the Obstacle shield has a mean
-return of about 0.2, far below 0.9. In Refuel every shielded seed reaches the level (median
-70k steps with DQN, 30k with PPO, 230 episodes with REINFORCE) and no unshielded DQN or PPO
-seed does within 300k steps (ratios above 4.1 and 10.0); with REINFORCE 2 of 10 unshielded
-runs do (ratio 20.8 [17.9, 24.6]). In the two-player game the
-shield raises the mean training return of DQN (by 0.07 [0.07, 0.08]), because shielded
-agents rarely lose by colliding; with PPO it raises it in the first 50k steps but lowers
-it over the whole run (by 0.10 [0.09, 0.11]).
-\textbf{Verdict: reproduced} in every single-agent setting; in the two-player game,
-reproduced with DQN and reversed with PPO.
-
-\paragraph{C2: dependency on the shield without retraining.}
-\maybefigure{obstacle_final}{Obstacle $6\times6$: final evaluation without the shield
-(solid: goal rate; light: trap rate; mean and 95\% CI over 10 seeds).}{fig:c2}
-In Obstacle, DQN agents trained with the shield throughout reach the goal in 100\% of
-the episodes with the shield, but only in 48\% [41, 53] without it, and fall into a trap
-in 19\% [14, 26]; agents trained without a shield reach the goal in 88\% [68, 100] and
-never fall into a trap (\cref{fig:c2}). With PPO the shielded agents fall into a trap in
-81\% of the episodes without the shield, in every seed, against 0\% for the unshielded
-ones. With REINFORCE they fall into a trap in 75\% [64, 81] of the episodes, against
-32\% [20, 46] (\cref{tab:carr}). In Refuel the shielded agents reach the goal in 100\% of
-the episodes with the shield; without it they violate the specification (empty tank or
-obstacle) in 40\% [27, 56] of the episodes with DQN and 75\% [56, 91] with PPO, against 3\%
-and 1\% for the unshielded agents. With REINFORCE both violate often at the end of
-training, 100\% against 82\% [56, 100] (inconclusive; \cref{tab:refuelrf}). In Snake, the networks trained
-with the tail shield fill 98\% of the board with it but 9\% without it, where they crash
-24 times per 1000 steps, against 1.5 for the networks trained without a shield, which fill
-57\% (\cref{tab:snake}); with PPO the rates are 27 and 0.5 crashes per 1000 steps
-(\cref{tab:snakeppo}). In the two-player game the always-shielded agents collide in
-99.9\% of the games without the shield, with both algorithms, against 52\% (DQN) and
-69\% (PPO) for the unshielded ones (\cref{tab:duel}). The masking literature found a milder
-degradation for invalid-action masks \citep{huang2022masking}; for safety shields the
-dependency is close to total.
-\textbf{Verdict: reproduced} in every environment and with every algorithm, except
-REINFORCE in Refuel (inconclusive).
-
-\subsection{Removing the shield: smooth versus sudden (C3)}\label{sec:c3}
+\section{Additional results for C1--C3}\label{app:c3}
 \maybetable{obstacle_c3_violations}{Obstacle $6\times6$: traps entered during training
 before and after the shield is removed (removal starts at 100k steps), and final
 evaluation without the shield (mean and 95\% CI over 10 seeds).}{tab:c3}
+\paragraph{C3a per unshielded step.} Expected unshielded exposure after the removal: 200k
+(sudden) against 150k (smooth) steps in Obstacle and Refuel, 4000 against 3500 episodes with
+REINFORCE, and, in Snake, all the steps played in (2M, 6M] against $w^2/8$ million for a
+smooth run that plays $w$ million steps there (2M for a full window). Ratio of violations
+per unshielded step, sudden over smooth (above 1 favours the smooth schedule): Obstacle
+1.08 [1.05, 1.11] (DQN), 1.47 [1.07, 2.36] (PPO) and 1.03 [0.84, 1.28] (REINFORCE); Refuel
+1.05 [1.00, 1.11] (DQN), 0.80 [0.69, 0.92] (PPO) and 0.88 [0.72, 1.08] (REINFORCE); Snake
+0.65 [0.63, 0.66] (DQN) and 0.80 [0.67, 0.95] (PPO). After step 6M, when both Snake DQN
+agents train without the shield, they crash equally often (0.99 [0.98, 1.01]). A slower
+decay, whose rate the original does not give, would reduce the violations further by the
+same mechanism.
+
+\maybefigure{obstacle_final}{Obstacle $6\times6$: final evaluation without the shield
+(solid: goal rate; light: trap rate; mean and 95\% CI over 10 seeds).}{fig:c2}
+\maybefigure{obstacle_c1_learning}{Obstacle $6\times6$: training return of agents
+trained with the shield (blue) and without it (green), mean and 95\% CI over 10
+seeds.}{fig:c1}
 \maybefigure{obstacle_c3_curves}{Obstacle $6\times6$: goal and trap rates without the
 shield during training; the dotted line marks the start of the removal.}{fig:c3}
 \maybetable{obstacle_reinforce}{Obstacle $6\times6$, REINFORCE with the protocol of
 \citet{carr2023shielding}: traps during training before and after the removal, and final
 evaluation (mean and 95\% CI over 10 seeds).}{tab:carr}
-\paragraph{C3a: violations during training.} Smooth removal reduces the violations after
-the shielded phase compared with a sudden removal, by a factor of 1.44 [1.40, 1.48] with
-DQN in Obstacle (795 against 1146 traps), 1.96 [1.44, 3.25] with PPO, 1.18 [0.96, 1.46]
-with REINFORCE (not significant), and, between steps 2M and 6M in Snake, 1.29 [1.26,
-1.33] with DQN and 1.41 [1.15, 1.74] with PPO (\cref{tab:c3,tab:carr,tab:snake}). In
-Refuel the factor is 1.40 [1.33, 1.47] with DQN (2285 against 1631 violations), 1.06
-[0.92, 1.22] with PPO and 1.00 [0.82, 1.24] with REINFORCE. The original reports a factor of 70--100 with REINFORCE, averaged
-over six domains (\citealp{carr2023shielding}, Table~1).
-
-Most of the reduction is exposure. With a linear decay the smooth schedule still applies
-the shield during part of the removal, so it spends fewer steps without it: 150k against
-200k in Obstacle, 3500 against 4000 episodes with REINFORCE, and 2M against 4M steps
-between 2M and 6M in Snake. Per step played without the shield the factor is 1.08 [1.05,
-1.11] (DQN) and 1.47 [1.07, 2.36] (PPO) in Obstacle and 1.03 [0.84, 1.28] with REINFORCE;
-in Refuel it is 1.05 [1.00, 1.11] (DQN), 0.80 [0.69, 0.92] (PPO) and 0.88 [0.72, 1.08]
-(REINFORCE); and in Snake it reverses: the smooth schedule crashes more per unshielded step, 0.65
-[0.63, 0.66] times as often (DQN) and 0.71 [0.58, 0.87] (PPO). After step 6M, when both
-agents train without the shield, the DQN agents crash equally often (ratio 0.99 [0.98,
-1.01]). A slower decay, whose rate the original does not give, would reduce the
-violations further by the same mechanism.
-
-\paragraph{C3b: the final policy.} In Obstacle, both schedules let DQN recover (90\% and
-100\% goal, 0\% trap; inconclusive). PPO recovers only partially within 200k further
-steps: 11\% goal and 69\% trap after a sudden removal, 30\% and 49\% after a smooth one
-(inconclusive). With REINFORCE neither schedule recovers: after the removal the agents
-fall into the trap in 70\% (sudden) and 66\% (smooth) of the last 1000 training episodes,
-never reach the goal, and at the end behave exactly like the agent that kept the shield
-(0\% goal, 72--75\% trap), worse than the unshielded agent (14\% goal, 32\% trap). In
-Snake the final policies are equivalent: 55\% and 56\% fill without the shield with DQN
-(difference $+1$ [$-2$, $+3$]) and 85\% and 83\% with PPO ($-2$ [$-9$, $+5$]). Both recover
-from the 9\% of the always-shielded agent, but only up to the level of the agent that never
-had a shield: with DQN, 55--57\% fill and 1.5 crashes per 1000 steps for all three. During the
-first 2M steps they filled 99\% of the board under the shield; after the removal their
-training fill falls to 23--30\%, that of the unshielded agent over the same steps (28\%). What they
-learned under the shield does not transfer. In Refuel DQN and PPO recover after either
-removal: 88\% and 97\% goal without the shield with DQN (2\% and 3\% violations;
-inconclusive), 95\% and 93\% with PPO (5\% and 7\%; equivalent, with the smooth schedule 2
-[1, 3] points worse). REINFORCE does not recover from either (23\% and 19\% goal, 77\% and
-81\% violations; inconclusive), as in Obstacle (\cref{tab:refuelrf}).
+\maybetable{refuel_c3_violations}{Refuel $6\times6$, DQN and PPO: violations (empty tank or
+obstacle) during training before and after the shield is removed (removal starts at 100k
+steps; counts per run), and final evaluation without the shield (mean and 95\% CI over 10
+seeds).}{tab:refuel}
 \maybetable{refuel_reinforce}{Refuel $6\times6$, REINFORCE with the protocol of
 \citet{carr2023shielding}: violations during training before and after the removal, and
 final evaluation (mean and 95\% CI over 10 seeds).}{tab:refuelrf}
-
 \paragraph{Why REINFORCE does not recover.} By the time of the removal the policy is
 deterministic: in all 30 shielded REINFORCE networks the entropy of the unmasked policy,
 measured on the states they visit without the shield, is 0 in single precision. Under the
@@ -621,56 +897,15 @@ bonus on the unmasked distribution, so saturation is our explanation, not a demo
 cause. In DQN the analogous factor is exploration: $\varepsilon$ has reached its final value
 (0.02 in Snake, 0.05 in Obstacle) when the shield is removed.
 
-\textbf{Verdict: not reproduced} in Snake, with REINFORCE in Obstacle and with PPO in
-Refuel; \textbf{inconclusive} otherwise. Part (a) is partially reproduced with DQN in
-every environment and with PPO in Obstacle and Snake (the direction holds, but the size is
-far below the original's, and per unshielded step it shrinks to at most 1.5 or reverses), and
-inconclusive with PPO in Refuel and with REINFORCE; part (b) is not reproduced in Snake,
-with REINFORCE in Obstacle and with PPO in Refuel, and inconclusive elsewhere.
-
-\subsection{Teaching the shield: the informed shield (C4)}\label{sec:c4}
-\paragraph{Obstacle.} The informed shield (penalty $-1$ for each blocked action) removes
-the dependency: without the shield its DQN agents reach the goal in 90\% [70, 100] of the
-episodes and never fall into a trap, like the agents trained without a shield, and unlike
-those trained with the plain shield (19\% trap). With PPO they never fall into a trap
-either, like the unshielded PPO agents, against 81\% for the plain shielded ones; in both
-PPO regimes the seeds are bimodal, five reaching the goal in every episode and five in
-none (they time out without falling into a trap), also with the shield active. Like the
-plain shield, the informed shield never lets the agent enter a trap during training,
-against about 5400 (DQN) and 1070 (PPO) traps over training for the unshielded agents.
-
-\paragraph{Refuel.} The informed agents never violate the specification without the
-shield, with either algorithm, against 3\% (DQN) and 1\% (PPO) for the unshielded agents
-and 40\% and 75\% for the plain shielded ones. They also reach the goal more often than the
-unshielded agents: 99\% against 87\% with DQN, and 89\% against 29\% with PPO, where 9 of 10
-informed seeds reach the goal in every episode and 7 of 10 unshielded seeds learn to avoid
-violations by never heading for the goal (they time out). They commit no violation during
-training, against about 5600 (DQN) and 2500 (PPO) for the unshielded agents.
-
-\paragraph{Snake, DQN.} Without the shield the informed agents crash 0.31 [0.27, 0.35]
-times per 1000 steps, a fifth of the rate of the agents trained without a shield (1.48),
-fill 87\% [84, 89] of the board and win 52\% [45, 60] of the games, measured when their run
-first crossed the 50\% threshold; no other DQN regime wins any (\cref{tab:snake}). The
-unshielded DQN agents are a weak baseline here: unshielded PPO agents win 35\% [13, 58].
-With the shield active, the informed agents' own choice is forbidden in 0.2\% of the steps,
-against 32\% for the plain shielded agents: they have learned the shield. Their runs
-stopped after 3.6M steps on average; time to the stopping criterion is itself a result:
-9 of 10 informed seeds reach it (median 1.8M steps), against none of the other DQN regimes.
-
-\paragraph{Snake, PPO.} Here the informed shield reduces the dependency but does not remove
-it (\cref{tab:snakeppo}). Without the shield its agents crash 1.9 [1.7, 2.1] times per 1000
-steps, against 0.5 for the unshielded PPO agents, and fill 49\% [46, 53] of the board (81\%
-for the unshielded agents, 83--85\% after either removal), although far more than the
-plain shielded agents (9\%). With the shield they play almost perfectly (99\% fill, 96\%
-wins) and their own choice is forbidden in only 0.5\% of the steps.
-
+\section{Additional results for C4}\label{app:c4}
+\paragraph{Errors of the informed PPO agents in Snake.}
 To see which errors remain, we classify every free choice of the networks in the
 \emph{critical} states, those where the shield blocks at least one action
 (\cref{tab:diagnosis}; 64 new games per network). An error is either \emph{immediate}
 (the move collides on the next step) or a \emph{trap} (it does not collide, but leaves the
 tail unreachable). The informed PPO agents have learned not to collide: they make an
 immediate error in 0.11\% of the critical states, against 8.5\% for the plain shielded
-agents. But they choose a trap in 0.68\%, 8--23 times more often than the informed DQN
+agents. But they choose a trap in 0.68\%, 8--22 times more often than the informed DQN
 agents (0.09\%) and than PPO agents that trained without the shield (0.03--0.06\%), most
 often early in the game; with about 450 steps per game, that is 2.5 errors per game, enough
 to end it half-way. Across seeds, a higher trap error goes with a lower fill (Pearson
@@ -680,21 +915,21 @@ states where a trap is possible weigh little. The informed PPO runs were also st
 improving when the budget ended: their fill without the shield rose from about 25\% at 3M
 steps to 50\% at 10M.
 
-\paragraph{A post-hoc fix.} If the penalty is too weak, a larger coefficient should help.
+\paragraph{The post-hoc fix in detail.} If the penalty is too weak, a larger coefficient should help.
 After the diagnosis we tried three variants on three exploratory seeds (0--2): $c=10$,
 the term averaged only over critical states, and $c=1$ with a budget of 20M steps. We
-abandoned the last two after a few million steps, at 24--41\% fill, because they were not
+abandoned the last two after a few million steps, at 29--41\% fill, because they were not
 improving faster; all three $c=10$ seeds reached the stopping criterion. We then trained
 $c=10$ on 10 new seeds (10--19), with everything else unchanged: all 10 reach the
 criterion, after a median of 3.7M steps (2.8M--4.5M), with 60\% wins (50--73\%) and 83\%
 fill in the evaluation that stopped them, whereas no $c=1$ seed reaches it within 10M
 steps. On 128 new games per network, without the shield, the $c=10$ agents crash 0.31
 [0.26, 0.37] times per 1000 steps, the rate of the informed DQN agents, against 1.94 with
-$c=1$ and 0.50 [0.32, 0.71] for the unshielded PPO agents (difference $-0.19$ [$-0.40$,
+$c=1$ and 0.50 [0.32, 0.70] for the unshielded PPO agents (difference $-0.19$ [$-0.40$,
 $+0.01$], $p=0.10$); they fill 81\% [76, 85] of the board, like the unshielded agents (81\%),
 and win 58\% [51, 64] of the games, against 35\% [13, 58] ($p=0.09$). With the shield they
-fill 94\% and win 85\%. Without the shield they are at least as safe as the
-unshielded agents, with no violation during training.
+fill 94\% and win 85\%. Without the shield they are not significantly less safe than the
+unshielded agents (nor significantly safer), with no violation during training.
 Because the coefficient was chosen after seeing
 the $c=1$ result, $c=1$ remains the primary result and the fix is not in
 \cref{tab:verdicts}.
@@ -734,30 +969,12 @@ ours equal, which is why we test their setting next.
 \maybetable{informed_robustness}{Robustness of the informed shield (DQN): evaluation
 without the shield of the final policies (mean and 95\% CI over seeds).}{tab:robust}
 
-\paragraph{The original setting: two-player Snake.} \citet{konighofer2022online} suggest
-that the informed shield fails because it penalises actions that only could lead to a
-violation. Our shields in the other environments are exact or conservative but safe; the
-online shield of the two-player game blocks possibly safe moves, so it tests their
-explanation. We train DQN and PPO for 270k steps (10 seeds; \cref{tab:duel}).
-\maybetable{duel}{Two-player Snake, 270k steps: violations (collisions of the agent)
-during training, as a percentage of episodes, and final evaluation with and without the
-online shield, at the $\lambda$ of training (1000 new greedy games per network; mean and
-95\% CI over 10 seeds; intervals narrower than half a point are omitted). Games that are
-neither won nor lost by a collision are lost to the opponent's apples or time out.}{tab:duel}
-Without the
-shield, the always-shielded agents collide in 99.9\% of the games: the dependency is
-total. The informed agents collide in 13\% [12, 15] of the games with DQN and 11\% [10, 11]
-with PPO, against 52\% [50, 55] and 69\% [62, 77] for the agents trained without a shield
-(differences $-39$ [$-42$, $-36$] and $-58$ [$-67$, $-51$] points). With a non-terminal
-penalised transition the DQN agents collide in 29\% [22, 37], and with the permissive shield
-($\lambda=0.5$) in 29\% [26, 32]. During training the informed agents collide in 2\% of the
-episodes, the residual rate of the shield, against 93\% (DQN) and 85\% (PPO) without a shield.
-
+\paragraph{Wins in the two-player game.}
 In wins the ordering of \citet{konighofer2022online} is reproduced with DQN: their Table~1
 gives 870 of 1000 for the unshielded agent, 776 for the informed one and 698 for the plain
 shielded one; ours win 19\% [17, 21], 4\% and 0\% without the shield (informed against
 unshielded: $-15$ [$-17$, $-13$] points), with the informed agents at the level of a
-uniformly random agent under the shield (6\%). The strict shield blocks every move whose
+uniformly random agent under the shield (3--4\%). The strict shield blocks every move whose
 probability of a collision within 15 steps exceeds 1\%, and the penalty plausibly teaches the
 agent to keep away from the opponent rather than to race for the apples; the unshielded
 agents pay for their wins with a collision in nine training episodes out of ten. With PPO
@@ -768,129 +985,6 @@ still wins 70\% of the games without the shield, while ours collides in all of t
 comparison of wins is therefore qualitative, and an ordering at win rates this low says
 little about the original's.
 
-\textbf{Verdict: not reproduced} with DQN in every environment and with PPO in Obstacle,
-Refuel and the two-player game; \textbf{reproduced} with PPO in Snake, with the original
-coefficient. The informed
-shield always improves on the plain shield, which the claim does not dispute. In the
-two-player game the secondary metric, wins, follows the original with DQN.
-
-% --------------------------------------------------------------------------
-\section{Discussion}\label{sec:discussion}
-\paragraph{Why teaching the shield works with DQN.} Under the plain shield the Q-values of
-blocked actions never receive a target, because the masked targets ignore them, so the
-greedy policy without the shield is an argmax over values that were never trained. The
-informed shield trains exactly those values, with the penalty: at every step the network
-is told which of its actions the shield would forbid, a dense supervised signal, so it
-learns the shield alongside the task, as in policy distillation
-\citep{rusu2016distillation}. The C2--C4 contrast with DQN is therefore close to what one
-should expect, which makes the opposite conclusion of \citet{alshiekh2018shielding} and
-\citet{konighofer2022online} the surprising part. Our terminal penalised transition is
-analogous to the surrogate MDP of \citet{wagener2021sailr}, although their guarantee assumes
-an advantage-based intervention rule and does not carry over to a model-based shield.
-Removing the shield gives a much weaker signal, a single crash at the end of a long
-episode, and in Snake the agent has to relearn safety by trial and error from the level of
-an unshielded agent. With the conservative online shield of the two-player game the penalty
-still makes the agent safe without the shield, but also teaches it the shield's caution: it
-wins less than an agent trained without a shield. A conservative shield thus explains a loss
-of performance, not the loss of safety the original reports.
-
-\paragraph{When it does not.} With PPO in Snake the shield is learned for immediate
-collisions but not for traps. The penalty of PPO acts only through the probability of the
-blocked actions and is averaged over all states, while the trap states are rare and their
-consequences distant; DQN receives each penalised transition as a sample of its own.
-Whether the shield is learned depends on the strength of the teaching signal in the
-states where the shield acts, not only on its correctness: multiplying the coefficient by
-ten is enough for every new seed to reach the stopping criterion. With PPO the coefficient
-is therefore a hyper-parameter of the informed shield; with DQN, where the penalty is a
-reward, the default worked in every environment we test.
-
-\paragraph{Reconciling the original papers.} The two papers are both right, about
-different protocols. Without retraining, the dependency is strong in every environment
-and with every algorithm, except REINFORCE in Refuel (C2), as \citet{konighofer2022online} and
-\citet{alshiekh2018shielding} expect. When training continues after the removal, DQN
-recovers, which supports the conclusion of \citet{carr2023shielding} that the shield can
-eventually be disabled; but the schedule mainly changes how many steps are played without
-the shield, and in Snake the recovery only reaches the level of an agent trained without
-any shield: the shielded phase buys safety during training, not a better final policy. PPO
-in Obstacle recovers only partially within 200k steps, and REINFORCE, with the protocol of
-\citet{carr2023shielding} itself, does not recover at all within 4000 episodes. Whether an
-agent can recover after the removal depends on how much exploration survives the shielded
-phase, which neither original paper discusses. With DQN the informed shield gives what
-both papers wanted: no violations during training and a policy that does not need the
-shield.
-
-\paragraph{What was easy and what was difficult.} The Obstacle and Refuel models are
-public PRISM files with all their constants, so porting them was straightforward, and both
-papers describe their shields and rewards clearly. Four things were harder. The shields of
-\citet{carr2023shielding} are computed with Storm, which we replaced by our own fixed point
-over belief supports; we checked that it is safe, not that it equals Storm's region. The
-decay rate of the smooth removal is not given, and the learning rate given for REINFORCE
-diverged in our network. Refuel gives no reward for a violation, which with a step cost
-makes ending the episode by violating attractive; our first Refuel runs learned exactly
-that, and we repeated them with a penalty. Finally, the code of
-\citet{konighofer2022online} was unreachable, so the map, the opponent and the observation
-of the two-player game are our own choices, and our game turned out much harder than
-theirs. Neither paper reports the number of training runs, so the size of the effects we
-had to reproduce was uncertain from the start.
-
-\paragraph{Limitations.}
-\begin{itemize}
-  \item We reproduce two of the six domains of \citet{carr2023shielding}. Our two-player
-        Snake is re-implemented from the description of \citet{konighofer2022online}:
-        the map, the opponent (a fixed stochastic policy instead of a trained agent) and
-        the computation of the shield (exact expectimax at every step instead of Storm at
-        crossings) are our choices, and within 270k steps no agent learns to beat the
-        opponent often.
-  \item Our belief-support shields are re-implementations; they are safe by construction,
-        but we did not compare them with Storm's winning regions.
-  \item Standard, untuned hyper-parameters for DQN and PPO. For REINFORCE the learning
-        rate of \citet{carr2023shielding} ($3\cdot10^{-2}$) diverged in our network, so we use
-        $10^{-3}$, $\gamma=1$ and an update every two episodes, chosen by a small sweep that
-        we did not record and that used the same seeds as the reported runs. To rule out
-        overfitting to those seeds, we repeated the Obstacle runs on 10 new seeds (10--19):
-        the results hold (C1: 10 against 1 runs reach the level; C2: 81\% against 38\% [25,
-        53] traps without the shield; C3a: a factor of 1.21 [1.13, 1.41], 1.06 [0.99, 1.24]
-        per unshielded episode; neither schedule recovers).
-  \item Budgets are fixed (300k steps or 5000 episodes, 10M and 270k steps). In Snake the
-        runs that reach the stopping criterion end early, so the regimes do not all use
-        the same budget, and the win rates of those runs are measured at the stopping point.
-  \item The penalty of the informed shield is a fixed reward; constrained-RL methods that
-        adapt it \citep{tessler2019rcpo,stooke2020pid} might behave differently.
-  \item The ablations of the informed shield use 5 seeds in Snake and DQN only.
-  \item Percentile bootstrap intervals over 10 seeds tend to be too narrow; the verdicts
-        rest on permutation tests with a Holm correction, but the intervals in the text are
-        uncorrected.
-\end{itemize}
-
-\section{Conclusion}\label{sec:conclusion}
-Across 10 seeds, up to three algorithms and four environments, two expected effects
-reproduce: shields accelerate learning (C1), and an agent trained with a shield and not
-retrained is much less safe without it than one that never had a shield (C2). Fading the
-shield out does not beat switching it off (C3): the violations during training fall by a
-factor of 1.0--2, not 70--100, mostly because fewer steps are played without the shield,
-and the final policies are never significantly better. The informed shield, reported not
-to remove the
-dependency, removes it with DQN in every environment we test, with no violation during
-training, for penalties between $-0.1$ and $-1$ (C4). With PPO it does so in Obstacle,
-Refuel and the two-player game but not in Snake, where it teaches the agent to avoid
-collisions but not traps unless its coefficient is raised tenfold. With a conservative online shield it keeps the agent safe without
-the shield but also makes it cautious, so that it wins fewer games, as the original reports.
-With DQN, and with PPO once the penalty is strong enough, if a shield will not be
-available at deployment, teaching it to the agent works better than removing it.
-
-% --------------------------------------------------------------------------
-\section*{Reproducibility}
-Code, configurations and raw logs: \repourl. Every result is produced by
-\texttt{experiments.py} followed by the analysis scripts named in each table; the research
-log (\texttt{docs/research\_log.md}) records all design decisions and preliminary results.
-Large language model assistants were used to write code and to edit the text; every
-experiment, number and claim was checked by the authors against the logged results.
-
-\bibliographystyle{tmlr}
-\bibliography{refs}
-
-% --------------------------------------------------------------------------
-\appendix
 \section{Snake details}\label{app:snake}
 Every episode starts from the same configuration: a snake of length 4 on the middle row,
 head at column $\max(3,\lfloor n/4\rfloor)$, facing right, and the first apple on the same
@@ -941,7 +1035,8 @@ tail-trained networks drops from 90\% ($p=1$) to 14\% ($p=0.75$), 11\% ($p=0.5$)
 and 61\% ($n=10$, 10 networks); with the shield active, the tail-trained networks' own
 choice is forbidden in 40\% of the steps, so a shield that fails in a quarter of the steps
 leaves about one step in ten with an unblocked unsafe choice. Replacing the tail shield by
-the immediate shield at test time reduces their fill from 90\% to 23\% (\cref{tab:shield}).
+the immediate shield at test time reduces their fill from 90\% to 23\% on average over the three board sizes (26\% for
+$n=10$; \cref{tab:shield}).
 These networks were selected on the same 64 games, so the values with the full shield are
 optimistic.
 \maybetable{shield_eval_summary}{Fill and win rate of each network from the preliminary

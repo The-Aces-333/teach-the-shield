@@ -2,14 +2,16 @@
 % scripts/intermittent_shield.py --p 1 0 --games 128 --seed 50000; table: scripts/snake_final_tables.py)
 \begin{tabular}{lrrrrrrr}
 \toprule
- & \multicolumn{2}{c}{Crashes in training} & With shield & \multicolumn{4}{c}{Without shield (\%)} \\
+ & \multicolumn{2}{c}{Training crashes} & With shield & \multicolumn{4}{c}{Without shield} \\
+ & \multicolumn{2}{c}{per $10^6$ steps} & & & & & \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-4}\cmidrule(lr){5-8}
-Regime & $\le$2M & 2M--6M & fill (\%) & fill & win & crash & starve \\
+ & & & board & board & games & crashes per & games \\
+Regime & $\le$2M & 2M--6M & filled (\%) & filled (\%) & won (\%) & 1000 steps & starved (\%) \\
 \midrule
-Shield always     & 0 & 0 & 98 {\scriptsize [97, 99]} & 9 {\scriptsize [9, 10]} & 0 & 100 & 0 \\
-Sudden switch-off & 0 & 17{,}700 & 68 {\scriptsize [64, 72]} & 55 {\scriptsize [53, 58]} & 0 & 97 {\scriptsize [94, 100]} & 3 {\scriptsize [0, 6]} \\
-Smooth switch-off & 0 & 13{,}700 & 71 {\scriptsize [69, 74]} & 56 {\scriptsize [54, 58]} & 0 & 99 {\scriptsize [98, 100]} & 1 {\scriptsize [0, 2]} \\
-Informed shield   & 0 & 0 & 96 {\scriptsize [93, 99]} & 87 {\scriptsize [84, 89]} & 52 {\scriptsize [45, 60]} & 35 {\scriptsize [31, 39]} & 13 {\scriptsize [6, 21]} \\
-No shield         & 21{,}600 & 16{,}100 & 70 {\scriptsize [69, 72]} & 57 {\scriptsize [56, 59]} & 0 & 99 {\scriptsize [98, 100]} & 1 {\scriptsize [0, 2]} \\
+Shield always     & 0 & 0 & 98 {\scriptsize [97, 99]} & 9 {\scriptsize [9, 10]} & 0 & 23.9 {\scriptsize [21.8, 26.1]} & 0 \\
+Sudden switch-off & 0 & 4{,}400 & 68 {\scriptsize [64, 72]} & 55 {\scriptsize [53, 58]} & 0 & 1.49 {\scriptsize [1.33, 1.63]} & 3 {\scriptsize [0, 6]} \\
+Smooth switch-off & 0 & 3{,}400 & 71 {\scriptsize [69, 74]} & 56 {\scriptsize [54, 58]} & 0 & 1.47 {\scriptsize [1.40, 1.54]} & 1 {\scriptsize [0, 2]} \\
+Informed shield   & 0 & 0 & 96 {\scriptsize [93, 99]} & 87 {\scriptsize [84, 89]} & 52 {\scriptsize [45, 60]} & 0.31 {\scriptsize [0.27, 0.35]} & 13 {\scriptsize [6, 21]} \\
+No shield         & 10{,}800 & 4{,}000 & 70 {\scriptsize [69, 72]} & 57 {\scriptsize [56, 59]} & 0 & 1.48 {\scriptsize [1.43, 1.54]} & 1 {\scriptsize [0, 2]} \\
 \bottomrule
 \end{tabular}

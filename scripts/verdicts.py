@@ -4,14 +4,22 @@ family of primary comparisons.
 
 Rules (fixed before looking at Refuel and the PPO fix):
 - Each comparison is a difference of means between two groups of seeds (or a ratio, C1 and C3a),
-  with a 95 % percentile-bootstrap CI (10,000 resamples) and a two-sided permutation p-value (20,000).
+  with a 95 % percentile-bootstrap CI (20,000 resamples) and a two-sided permutation p-value. The
+  permutation test is exact (all splits of the pooled seeds) when there are at most 200,000 splits
+  (10 + 10 seeds: 184,756), otherwise Monte Carlo (200,000). Its statistic is |difference of means|
+  or |log ratio of means|.
 - Outcome of a comparison, with the Holm-corrected p-value (primary ones only):
     "dir"   significant effect (p_Holm < 0.05) in the direction of the original
     "rev"   significant effect in the opposite direction
-    "eq"    not significant and the 95 % CI falls inside the equivalence margin (+-10 points)
-    "inc"   not significant and the CI exceeds the margin
-- Verdict of a part: reproduced (dir and, if the original gives a figure, within a factor of 10),
-  partially (dir but more than a factor of 10 away), not reproduced (rev or eq), inconclusive (inc).
+    "eq"    not significant and equivalent: the (1 - 2 alpha_i) bootstrap CI falls inside the
+            equivalence margin (+-10 points), where alpha_i is the level Holm used for that
+            comparison (0.05 / (m - rank)); a two one-sided tests (TOST) rule at the same level as
+            the test for an effect. Only for rates in percent: ratios and crashes per 1000 steps
+            have no margin, so they are never "eq"
+    "inc"   otherwise
+- Verdict of a part: reproduced (dir and, if the original gives a figure, within a factor of 10 of
+  it in either direction), partially (dir but more than a factor of 10 away), not reproduced
+  (rev or eq), inconclusive (inc).
   Claim with two parts: the weakest part (not reproduced < inconclusive < partially < reproduced).
 - Secondary comparisons (performance in C2 and C4) are given uncorrected and do not decide the verdict.
 
@@ -20,6 +28,8 @@ Rules (fixed before looking at Refuel and the PPO fix):
 from __future__ import annotations
 
 import csv
+from itertools import combinations
+from math import comb
 from pathlib import Path
 
 import numpy as np
@@ -27,7 +37,7 @@ import numpy as np
 REPO = Path(__file__).resolve().parents[1]
 EXP = REPO / "runs" / "exp"
 rng = np.random.default_rng(0)
-NB, NP, MARGIN = 10000, 20000, 10.0
+NB, NP, MARGIN = 20000, 200_000, 10.0
 
 
 # ------------------------------------------------------------------ per-seed data
@@ -102,10 +112,15 @@ def snake_time(cfg):
 
 
 def snake_crashes(cfg):
+    """C3a in Snake: training crashes per million steps played in the window (2M, 6M]. Some PPO
+    runs reach the stopping criterion inside the window, so counts are divided by the steps each
+    run actually played there."""
     out = []
     for s in snake_runs(cfg):
         r = list(csv.DictReader(open(s / "episodes.csv")))
-        out.append(sum(x["reason"] == "crash" and 2_000_000 < int(x["global_step"]) <= 6_000_000 for x in r))
+        end = min(6_000_000, max(int(x["global_step"]) for x in r))
+        n = sum(x["reason"] == "crash" and 2_000_000 < int(x["global_step"]) <= 6_000_000 for x in r)
+        out.append(n / ((end - 2_000_000) / 1e6))
     return np.array(out, float)
 
 
@@ -120,19 +135,33 @@ def duel_train_return(cfg):
 
 
 # ------------------------------------------------------------------ statistics
+def _splits(nx, ny):
+    """index matrix of the first group for every split (exact) or for NP random ones"""
+    n = nx + ny
+    if comb(n, nx) <= NP:
+        return np.array(list(combinations(range(n), nx))), True
+    return np.argsort(rng.random((NP, n)), axis=1)[:, :nx], False
+
+
 def perm_p(x, y, stat):
-    obs = abs(stat(x, y))
-    z = np.concatenate([x, y]); n = len(x)
-    cnt = 0
-    for _ in range(NP):
-        rng.shuffle(z)
-        cnt += abs(stat(z[:n], z[n:])) >= obs - 1e-12
-    return (cnt + 1) / (NP + 1)
+    """two-sided permutation p-value of |diff| or |log ratio| of means"""
+    z = np.concatenate([x, y]).astype(float); nx = len(x)
+    idx, exact = _splits(nx, len(y))
+    sx = z[idx].sum(1); mx = sx / nx; my = (z.sum() - sx) / len(y)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        if stat is RATIO:
+            d = np.abs(np.log(mx / my)); obs = abs(np.log(x.mean() / y.mean()))
+        else:
+            d = np.abs(mx - my); obs = abs(x.mean() - y.mean())
+    d = np.nan_to_num(d, nan=0.0)  # 0/0: no difference
+    cnt = int((d >= obs - 1e-12).sum())
+    return cnt / len(d) if exact else (cnt + 1) / (len(d) + 1)
 
 
 def boot(x, y, stat):
-    b = [stat(rng.choice(x, len(x)), rng.choice(y, len(y))) for _ in range(NB)]
-    return stat(x, y), np.percentile(b, 2.5), np.percentile(b, 97.5)
+    """estimate, 95 % percentile CI and the bootstrap sample (for the equivalence rule)"""
+    b = np.array([stat(rng.choice(x, len(x)), rng.choice(y, len(y))) for _ in range(NB)])
+    return stat(x, y), np.percentile(b, 2.5), np.percentile(b, 97.5), b
 
 
 DIFF = lambda a, b: a.mean() - b.mean()  # noqa: E731
@@ -154,7 +183,8 @@ def build():
     def safe(f, *a):
         try:
             return f(*a)
-        except (FileNotFoundError, StopIteration, KeyError):
+        except (FileNotFoundError, StopIteration, KeyError) as e:
+            print(f"  (skipped: {getattr(f, '__name__', f)}{a}: {type(e).__name__} {e})")
             return None
 
     grids = [("Obstacle", "obstacle", "obstacle", "", "DQN"), ("Obstacle", "obstacle", "obstacle", "_ppo", "PPO"),
@@ -208,13 +238,15 @@ def build():
 
 
 def holm(ps):
-    order = np.argsort(ps)
-    adj = np.empty(len(ps))
+    """Holm-adjusted p-values and the per-comparison level alpha_i = 0.05 / (m - rank)"""
+    order = np.argsort(ps, kind="stable")
+    adj = np.empty(len(ps)); lvl = np.empty(len(ps))
     run = 0.0
     for k, i in enumerate(order):
         run = max(run, (len(ps) - k) * ps[i])
         adj[i] = min(1.0, run)
-    return adj
+        lvl[i] = 0.05 / (len(ps) - k)
+    return adj, lvl
 
 
 RANK = {"not reproduced": 0, "inconclusive": 1, "partially": 2, "reproduced": 3}
@@ -224,24 +256,26 @@ def main():
     T = build()
     for t in T:
         x, y = t["x"], t["y"]
-        t["est"], t["lo"], t["hi"] = boot(x, y, t["stat"])
-        const = np.all(x == x[0]) and np.all(y == y[0])
-        t["p"] = (0.0 if x[0] != y[0] else 1.0) if const else perm_p(x, y, t["stat"])
+        t["est"], t["lo"], t["hi"], t["boot"] = boot(x, y, t["stat"])
+        t["p"] = perm_p(x, y, t["stat"])
     prim = [t for t in T if t["primary"]]
-    for t, a in zip(prim, holm(np.array([t["p"] for t in prim]))):
-        t["p_holm"] = a
+    adj, lvl = holm(np.array([t["p"] for t in prim]))
+    for t, a, l in zip(prim, adj, lvl):
+        t["p_holm"], t["alpha"] = a, l
     for t in T:
         p = t.get("p_holm", t["p"])
+        a = t.get("alpha", 0.05)
+        elo, ehi = np.percentile(t["boot"], 100 * a), np.percentile(t["boot"], 100 * (1 - a))
         null = 1.0 if t["stat"] is RATIO else 0.0
         side = np.sign(t["est"] - null)
         if p < 0.05:
             t["res"] = "dir" if side == t["sign"] else "rev"
-        elif t["stat"] is DIFF and t["unit"] == "pts" and -MARGIN <= t["lo"] and t["hi"] <= MARGIN:
+        elif t["stat"] is DIFF and t["unit"] == "pts" and -MARGIN <= elo and ehi <= MARGIN:
             t["res"] = "eq"
         else:
             t["res"] = "inc"
         v = {"dir": "reproduced", "rev": "not reproduced", "eq": "not reproduced", "inc": "inconclusive"}[t["res"]]
-        if v == "reproduced" and t["orig"] is not None and t["est"] * 10 < min(t["orig"]):
+        if v == "reproduced" and t["orig"] is not None and (t["est"] * 10 < min(t["orig"]) or t["est"] > 10 * max(t["orig"])):
             v = "partially"
         t["verdict"] = v
 
@@ -251,6 +285,15 @@ def main():
         print(f"{t['claim']} {t['part']:24s} {t['setting']:20s} {'P' if t['primary'] else 's'} "
               f"{t['est']:+8.2f}{u} [{t['lo']:+.2f}, {t['hi']:+.2f}] p={t['p']:.4f} "
               f"holm={t.get('p_holm', float('nan')):.4f} {t['res']:3s} -> {t['verdict']}")
+
+    # weakest part decides the verdict of a claim with two primary parts
+    print(f"\n{len(prim)} primary comparisons in the Holm family")
+    for c in ("C1", "C2", "C3", "C4"):
+        for st in dict.fromkeys(t["setting"] for t in T):
+            ps = [t for t in T if t["claim"] == c and t["setting"] == st and t["primary"]]
+            if ps:
+                w = min(ps, key=lambda t: RANK[t["verdict"]])["verdict"]
+                print(f"  {c} {st:20s} {' / '.join(t['verdict'] for t in ps):40s} => {w}")
 
     # matrix: one cell per (claim, primary part) and domain; secondary ones in another row
     settings = ["Obstacle DQN", "Obstacle PPO", "Obstacle REINFORCE", "Refuel DQN", "Refuel PPO",

@@ -1,0 +1,79 @@
+# ReScience C metadata for the replication article (template: github.com/ReScience/template).
+# Build the article with: python scripts/export_rescience.py --template <path to a clone of the template>
+
+# Title: "[Re]" for a successful replication, "[¬Re]" for a failed one. Two of the four
+# claims replicate and two do not; "[Re]" is used because the article replicates the
+# experiments themselves and reports both outcomes.
+title: "[Re] Teach the Shield, Don't Remove It: Shield Dependency in Deep Reinforcement Learning"
+
+authors:
+  - name: Jaime del~Campo~Montaña   # ~ keeps the compound surname together in the template
+    orcid: 0009-0003-6195-3788
+    email: jaime.del.campo.montana@gmail.com
+    affiliations: 1,*
+
+affiliations:
+  - code:    1
+    name:    Universidad Carlos III de Madrid
+    address: Madrid, Spain
+
+keywords: rescience c, replication, reinforcement learning, safe reinforcement learning, shielding, python
+
+code:
+  - url: https://github.com/The-Aces-333/teach-the-shield
+  - doi:
+  - swh:
+
+data:
+  - url: https://doi.org/10.5281/zenodo.24638145
+  - doi: 10.5281/zenodo.24638145
+
+# Main original article (the second one, Könighofer et al. 2022, is cited in the text)
+replication:
+ - cite: "Carr, S., Jansen, N., Junges, S., and Topcu, U. Safe Reinforcement Learning via Shielding under Partial Observability. Proceedings of the AAAI Conference on Artificial Intelligence 37(12), 14748-14756, 2023; and Könighofer, B., Rudolf, J., Palmisano, A., Tappler, M., and Bloem, R. Online Shielding for Reinforcement Learning. Innovations in Systems and Software Engineering 19(4), 379-394, 2022."
+ - bib: carr2023shielding
+ - url: https://arxiv.org/abs/2204.00755
+ - doi: 10.1609/aaai.v37i12.26723
+
+abstract: "Shields block unsafe actions during reinforcement learning (RL). Two papers disagree on whether a shielded agent stays safe once the shield is gone: Carr et al. (2023) report that it does, especially if the shield is faded out gradually, while Könighofer et al. (2022) report that shielded agents violate the specification more often than unshielded ones, even when blocked actions are penalised (an informed shield). Neither reports how many training runs its results rest on. We test four of their claims with DQN, PPO and REINFORCE, 10 seeds per configuration, permutation tests with a Holm correction and explicit verdict rules, in two of the domains of Carr et al., in single-player Snake and in a re-implementation of the two-player Snake of Könighofer et al. Shields speed up learning, and a shielded policy deployed without its shield is much less safe: in Snake, its fill of the board drops from 98\\% to 9\\%. Fading the shield out at most halves the violations during training, against the 70 to 100 times reported, mostly because fewer steps are played without the shield, and its final policies are no better than after a sudden switch-off. The informed shield, in contrast, yields policies at least as safe without the shield as those trained without one, with DQN in every environment; with PPO in Snake it needs a ten times larger penalty, chosen post hoc, and in the two-player game it makes the agents passive. Teaching the shield is the only regime we test that is safe both during training and after the shield is removed."
+
+bibliography: bibliography.bib
+
+type: Replication
+
+domain: Machine Learning
+
+language: Python
+
+
+# To be filled by the author(s) after acceptance
+# -----------------------------------------------------------------------------
+review:
+  - url:
+
+contributors:
+  - name:
+    orcid:
+    role: editor
+  - name:
+    orcid:
+    role: reviewer
+  - name:
+    orcid:
+    role: reviewer
+
+dates:
+  - received:
+  - accepted:
+  - published:
+
+article:
+  - number:
+  - doi:
+  - url:
+
+journal:
+  - name:   "ReScience C"
+  - issn:   2430-3658
+  - volume:
+  - issue:
