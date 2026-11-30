@@ -1,7 +1,8 @@
 # Teach the Shield, Don't Remove It
 
 Code for the paper *Teach the Shield, Don't Remove It: A Multi-Seed Reproducibility Study of
-Shield Dependency in Deep Reinforcement Learning*.
+Shield Dependency in Deep Reinforcement Learning* (preprint:
+[doi:10.5281/zenodo.24699930](https://doi.org/10.5281/zenodo.24699930)).
 
 A **shield** blocks unsafe actions while a reinforcement-learning agent trains. It keeps
 training safe and speeds up learning, but what happens when the agent has to run
@@ -166,11 +167,13 @@ removal). `--help` on each script lists everything.
 ## Citation
 
 ```bibtex
-@article{teachtheshield2026,
+@misc{teachtheshield2026,
   title   = {Teach the Shield, Don't Remove It: A Multi-Seed Reproducibility Study of
              Shield Dependency in Deep Reinforcement Learning},
   author  = {del Campo Monta{\~n}a, Jaime},
   year    = {2026},
+  publisher = {Zenodo},
+  doi     = {10.5281/zenodo.24699930},
   note    = {Preprint}
 }
 ```
