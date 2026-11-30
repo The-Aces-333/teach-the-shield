@@ -20,6 +20,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
@@ -30,6 +31,8 @@
 \ifx\tmlroption\preprintopt
   \newcommand{\codeavail}{Code and configurations: \url{https://github.com/The-Aces-333/teach-the-shield};
     raw logs: \url{https://doi.org/10.5281/zenodo.24638145}.}
+  \hypersetup{pdftitle={Teach the Shield, Don't Remove It: A Multi-Seed Reproducibility Study of
+    Shield Dependency in Deep Reinforcement Learning}, pdfauthor={Jaime del Campo Montaña}}
 \else
   \newcommand{\codeavail}{Code, configurations and raw logs are provided as supplementary
     material and will be released publicly upon acceptance.}
@@ -833,6 +836,7 @@ prevent every collision. With $\lambda=0.01$, a uniformly random agent collides 
 games, and in all 100 without the shield.
 
 \section{Differences from the original studies}\label{app:differences}
+\Cref{tab:differences} compares the two original studies with this reproduction.
 \begin{table}[t]\centering\small
 \caption{Differences between the original studies and this reproduction.}
 \label{tab:differences}
@@ -1044,8 +1048,7 @@ experiment under each evaluation shield.}{tab:shield}
 
 \section{Hyper-parameters}\label{app:hparams}
 \begin{table}[h]\centering\small
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{lll}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.3\linewidth}>{\raggedright\arraybackslash}p{0.37\linewidth}@{}}
 \toprule
 Parameter & Snake & Obstacle, Refuel \\
 \midrule
@@ -1065,7 +1068,7 @@ Training budget & 10M steps ($n=10$) & 300k steps; REINFORCE 5000 episodes \\
 Initial shielded phase / smooth removal & 2M / 4M & 100k / 100k; REINFORCE 1000 / 1000 episodes \\
 Evaluation & 64 games at most every 500k steps; final: 128 other games & 100 episodes every 10k steps \\
 \bottomrule
-\end{tabular}}
+\end{tabular}
 \caption{Hyper-parameters. They are shared by all regimes within an environment. The
 two-player Snake uses the Obstacle column, with 16 parallel environments and 270k steps.}
 \label{tab:hparams}
