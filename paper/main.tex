@@ -77,8 +77,8 @@ shield). Neither reports how many training runs its results rest on. We test fou
 claims with DQN, PPO and REINFORCE, 10 seeds per configuration, permutation tests with a
 Holm correction and explicit verdict rules, in two of the domains of
 \citet{carr2023shielding}, in single-player Snake and in a re-implementation of the
-two-player Snake of \citet{konighofer2022online}. Shields speed up learning, and a shielded
-policy deployed without its shield is much less safe: in Snake, its fill of the board drops
+two-player Snake of \citet{konighofer2022online}. Shields speed up learning (except with PPO in the
+two-player game), and a shielded policy deployed without its shield is much less safe: in Snake, its fill of the board drops
 from 98\% to 9\%. Fading the shield out at most halves the violations during training,
 against the 70 to 100 times reported, mostly because fewer steps are played without the
 shield, and its final policies are no better than after a sudden switch-off. The informed
@@ -264,7 +264,7 @@ the unshielded case''. Their Table~1 (Agent~3) counts the games won without the 
 870 of 1000 for the unshielded agent, 698 for the agent trained with the shield
 ($\lambda=0.01$) and 776 ($\lambda=0.01$) and 741 ($\lambda=0.5$) for the informed ones.
 They suggest that the informed shield fails because it penalises actions that only
-\emph{could} lead to a violation. Their code and data were released at a web site that
+\emph{could} lead to a violation. Their code and data were on a web site that
 was unreachable when we checked (2026-11-21); the maps are shown as figures.
 
 \paragraph{Training with a shield or a mask, deploying without it.} For invalid-action
@@ -315,7 +315,7 @@ variability across seeds \citep{henderson2018matters,agarwal2021precipice}.
 \section{Methodology}\label{sec:method}
 All code is new; we did not use the original implementations, except that Obstacle and
 Refuel are ported from the public PRISM files of \citet{carr2023shielding}.
-\Cref{tab:differences} summarises the differences from the original setups.
+\Cref{tab:differences} lists the differences from the originals.
 
 \subsection{Environments}
 \Cref{app:envs} describes every environment and shield in full.
