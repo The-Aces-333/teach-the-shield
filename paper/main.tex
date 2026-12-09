@@ -146,7 +146,8 @@ the two removal schedules and against training without a shield.
         games, the ordering of the original (\cref{sec:c4}).
   \item \textbf{Fading the shield out helps less than reported} (C3, not reproduced or
         inconclusive). The smooth schedule pays fewer violations during training, as
-        reported, but at most half as many instead of 70 to 100 times fewer, mostly because it spends
+        reported, but the reduction is at most twofold instead of 70- to 100-fold, mostly
+        because it spends
         fewer steps without the shield; per unshielded step it pays between 1.5 times
         fewer (PPO in Obstacle) and 1.5 times more (DQN in Snake). The final policies are
         never significantly better (\cref{sec:c3}).
@@ -496,7 +497,7 @@ in 19\% [14, 26]; agents trained without a shield reach the goal in 88\% [68, 10
 never fall into a trap (\cref{fig:c2}). With PPO the shielded agents fall into a trap in
 81\% of the episodes without the shield, in every seed, against 0\% for the unshielded
 ones. With REINFORCE they fall into a trap in 75\% [64, 81] of the episodes, against
-32\% [20, 46] (\cref{tab:carr}). In Refuel the shielded agents reach the goal in 100\% of
+32\% [20, 46] (\cref{tab:carr}). In Refuel the shielded agents reach the goal in 99.7\% of
 the episodes with the shield; without it they violate the specification (empty tank or
 obstacle) in 40\% [27, 56] of the episodes with DQN and 75\% [56, 91] with PPO, against 3\%
 and 1\% for the unshielded agents. With REINFORCE both violate often at the end of
@@ -527,11 +528,12 @@ with DQN and 1.59 [1.33, 1.91] with PPO (\cref{tab:c3,tab:carr,tab:snake}). In R
 
 Most of the reduction can be accounted for by exposure. With a linear decay the smooth
 schedule still applies the shield during part of the removal, so it spends fewer steps
-without it: 150k against 200k in Obstacle, 3500 against 4000 episodes with REINFORCE and,
-for a full window, 2M against 4M in Snake. Per step played without the shield the factor
-shrinks to 1.03--1.08 with DQN and REINFORCE in Obstacle and Refuel, stays at 1.47 [1.07,
-2.36] with PPO in Obstacle, and falls below 1 with PPO in Refuel and in Snake, where the
-smooth schedule violates 1.25--1.5 times as often per unshielded step as the sudden one
+without it: 150k against 200k in Obstacle and Refuel, 3500 against 4000 episodes with
+REINFORCE and, for a full window, 2M against 4M in Snake. Per step played without the shield
+the factor shrinks to 1.03--1.08 with DQN in Obstacle and Refuel and with REINFORCE in
+Obstacle, stays at 1.47 [1.07, 2.36] with PPO in Obstacle, and falls below 1 in the other
+four settings (PPO and REINFORCE in Refuel, DQN and PPO in Snake), where the smooth
+schedule violates 1.1--1.5 times as often per unshielded step as the sudden one
 (\cref{app:c3}). Exposure is not the only difference between the schedules, since the
 smooth agents also train longer under the shield, so this decomposition is descriptive.
 
@@ -594,14 +596,14 @@ the stopping criterion (median 1.8M steps), against none of the other DQN regime
 it (\cref{tab:snakeppo}). Without the shield its agents crash 1.9 [1.7, 2.1] times per 1000
 steps, against 0.5 for the unshielded PPO agents, and fill 49\% [46, 53] of the board (81\%
 for the unshielded agents, 9\% for the plain shielded ones), although with the shield their
-own choice is forbidden in only 0.5\% of the steps.
+own choice is forbidden in only 0.55\% of the steps.
 
 To see which errors remain, we classify the networks' free choices in the \emph{critical}
 states, those where the shield blocks at least one action (\cref{tab:diagnosis}). The
 informed PPO agents have learned not to collide (an immediate error in 0.11\% of the
 critical states, against 8.5\% for the plain shielded agents), but they choose a move that
-leaves the tail unreachable in 0.68\%, 8--22 times more often than the informed DQN agents
-and than PPO agents trained without the shield; with about 450 steps per game, that is
+leaves the tail unreachable in 0.68\%, 8--23 times more often than the informed DQN agents
+and than PPO agents trained without the shield or after its removal; with about 450 steps per game, that is
 enough to end it half-way (\cref{app:c4}). The log-loss term is averaged over all the
 states of a minibatch, so the rare states where a trap is possible weigh little.
 
@@ -747,8 +749,7 @@ attractive (our first runs learned to do so), and the unreachable code of
 Two expected effects reproduce: shields accelerate learning (C1), and a shielded agent that
 is not retrained is much less safe without its shield (C2). Fading the shield out helps far
 less than reported (C3): it at most halves the violations during training, not 70 to 100
-times, mostly
-through exposure, and no better final policy. The informed shield, reported not to remove
+times, mostly through exposure, and it does not yield a better final policy. The informed shield, reported not to remove
 the dependency, removes it with DQN in every environment, and with PPO everywhere except in
 Snake unless its coefficient is raised tenfold (C4); with a conservative shield it also
 makes the agent cautious, as the original reports. Of the regimes we test, teaching the
@@ -760,7 +761,7 @@ shield is the only one that is safe both during training and without the shield 
 \texttt{experiments.py} followed by the analysis scripts named in each table; the research
 log (\texttt{docs/research\_log.md}) records all design decisions and preliminary results.
 Large language model assistants were used to write code and to edit the text; every
-experiment, number and claim was checked by the authors against the logged results.
+experiment, number and claim was checked by the author against the logged results.
 
 \bibliographystyle{tmlr}
 \bibliography{refs}
@@ -789,7 +790,7 @@ stations, $(0,0)$, $(2,2)$ and $(3,3)$, refill the tank. Running out of energy a
 station or hitting the obstacle is a violation. Running out of energy is decided several
 steps before it happens, like a trap in Snake. The rover observes neither its position nor
 its energy, only whether it is at a border, at a station, and a three-level fuel gauge;
-like in Obstacle it receives the belief support, over (cell, energy) pairs, as a
+as in Obstacle it receives the belief support, over (cell, energy) pairs, as a
 $9\times6\times6$ image. We refill on arrival instead of with a separate action, and a move
 into the border costs energy instead of being disabled. Rewards: $+1$ at the goal, $-1$
 for a violation (the original gives none, but with a step cost a free violation would end
@@ -909,8 +910,9 @@ To see which errors remain, we classify every free choice of the networks in the
 (the move collides on the next step) or a \emph{trap} (it does not collide, but leaves the
 tail unreachable). The informed PPO agents have learned not to collide: they make an
 immediate error in 0.11\% of the critical states, against 8.5\% for the plain shielded
-agents. But they choose a trap in 0.68\%, 8--22 times more often than the informed DQN
-agents (0.09\%) and than PPO agents that trained without the shield (0.03--0.06\%), most
+agents. But they choose a trap in 0.68\%, 8--23 times more often than the informed DQN
+agents (0.09\%) and than PPO agents trained without the shield or after its removal
+(0.03--0.06\%), most
 often early in the game; with about 450 steps per game, that is 2.5 errors per game, enough
 to end it half-way. Across seeds, a higher trap error goes with a lower fill (Pearson
 $r=-0.66$). PPO can learn to avoid traps from real crashes; what fails is the penalty,
@@ -940,8 +942,9 @@ the $c=1$ result, $c=1$ remains the primary result and the fix is not in
 
 \maybetable{ppo_diagnosis}{Snake $10\times10$: free choice of the final networks in the
 critical states (the tail shield blocks some action), evaluated without the shield (mean
-over 10 seeds, 64 new games per network). Immediate: the move collides; trap: it does not,
-but leaves the tail unreachable.}{tab:diagnosis}
+over 10 seeds, 64 new games per network, not the 128 of \cref{tab:snake}, so the fill
+differs slightly). Immediate: the move collides; trap: it does not, but leaves the tail
+unreachable.}{tab:diagnosis}
 
 \paragraph{How conservative the tail shield is.} The tail shield forbids every move after
 which the tail is unreachable, but such a move dooms the game only if the snake cannot

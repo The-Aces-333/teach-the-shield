@@ -232,6 +232,7 @@ def fig_c3(runs, out, n):
         for reg in REGIMES:
             sel = [r for r in runs if r["algo"] == algo and r["n"] == n and r["regime"] == reg]
             if not sel:
+                print(f"warning: no runs for {algo}/{reg} (n={n}); left out of {PREFIX}_c3_curves")
                 continue
             removal = removal or next((r["removal"] for r in sel if r["removal"]), None)
             L = min(len(r["evals"]) for r in sel)
@@ -256,6 +257,9 @@ def fig_final(summ, out, n):
     fig, axes = plt.subplots(1, len(algos), figsize=(4.0 * len(algos), 2.8), squeeze=False, sharey=True)
     for ax, algo in zip(axes[0], algos):
         rows = [r for r in summ if r["algo"] == algo and r["n"] == n]
+        missing = [reg for reg in REGIMES if reg not in {r["regime"] for r in rows}]
+        if missing:
+            print(f"warning: no runs for {algo}/{', '.join(missing)} (n={n}); left out of {PREFIX}_final")
         x = np.arange(len(rows))
         for off, key, alpha in ((-0.2, "goal_noshield", 1.0), (0.2, "trap_noshield", 0.45)):
             v = [r[key] for r in rows]
